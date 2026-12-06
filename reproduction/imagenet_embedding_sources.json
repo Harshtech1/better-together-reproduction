@@ -1,0 +1,106 @@
+{
+  "ezpc_revision": "fe6152c12f8afae56775d59f12b980ef7ab99d80",
+  "files": {
+    "ezpc/ImageNet/embeddings/RN50_classname_embs.pt": {
+      "sha256": "d4d943afe417af599217f0c1cd18ae9521c0ca63ed6cfab919bd6b560efbdb3c",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/ImageNet/embeddings/RN50_classname_embs.pt"
+    },
+    "ezpc/ImageNet/embeddings/RN50_test_embeddings.pt": {
+      "sha256": "484682e83b520e7b656a0dea240d07e3384978ef06595b2a2bc25f7ace0ce6d7",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/ImageNet/embeddings/RN50_test_embeddings.pt"
+    },
+    "ezpc/ImageNet/embeddings/RN50_train_embeddings.pt": {
+      "sha256": "0829b24aa492016f060dfb3238627e3d67a1a9f9022d97fecdc343a6f153eefa",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/ImageNet/embeddings/RN50_train_embeddings.pt"
+    },
+    "ezpc/ImageNet/embeddings/test_ids.pt": {
+      "sha256": "61e3e4bd79c6f0a61da5ef647d2f88ba7455338494d1bbcfa78074c4dc4b3217",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/ImageNet/embeddings/test_ids.pt"
+    },
+    "ezpc/ImageNet/embeddings/train_ids.pt": {
+      "sha256": "391ecc3ad5383dec1bbbde2e501f54d23d0373b02fe94ee8707f68a8eae806d5",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/ImageNet/embeddings/train_ids.pt"
+    },
+    "ezpc/README.md": {
+      "sha256": "02054a1f3a5bb84c5a96d8aabe48862745e5cbb80ab6243974dc15536cddaa76",
+      "url": "https://huggingface.co/datasets/oonat/ezpc-embeddings/resolve/fe6152c12f8afae56775d59f12b980ef7ab99d80/README.md"
+    },
+    "ezpc/extract_clip_features.py": {
+      "sha256": "451ec8a9d694fe026d25bfb3971941c5cfbd16075da8aa424b880e192be22fb1",
+      "url": "https://raw.githubusercontent.com/oonat/ezpc/f4fb36694aa159f08258e872b458de7ffba9e7b8/data/extract_clip_features.py"
+    },
+    "split_ImageNet.json": {
+      "sha256": "accbb6dbe68d6bf347ff55e9bd82423b6a491854b85d7a2b7124ea246dc23404",
+      "url": "https://drive.google.com/uc?id=1SvPIN6iV6NP2Oulj19a869rBXrB5SNFo"
+    },
+    "tarp/datasets/imagenet.py": {
+      "sha256": "ff494d292fd4a12307f8c8f1f9c9beff4ba24832919b968c8b669b13afcfc6a1",
+      "url": "https://raw.githubusercontent.com/tjx321/TARP/a6b745b10a0e43ce668ec6a42eaf16144155cbf3/datasets/imagenet.py"
+    },
+    "tarp/main.py": {
+      "sha256": "8920e502d1063e23228d4245d306228fcedec13283d6f23aae93f465cb93e556",
+      "url": "https://raw.githubusercontent.com/tjx321/TARP/a6b745b10a0e43ce668ec6a42eaf16144155cbf3/main.py"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_clip_keys_16shots.pt": {
+      "sha256": "c8b91bd131b52bfb74c6ca7a1273734b20d06400d7100b22966cfa04da6f46e4",
+      "url": "https://drive.google.com/uc?id=1Um7dQfIE4pPOQhMuY_5jTZ7aDbxXnoI5"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_clip_keys_8shots.pt": {
+      "sha256": "bababd21f81ce0e819847ade0b308f736aeb994de5ed761c19f58db0c9da4192",
+      "url": "https://drive.google.com/uc?id=15Pn1nXK-Xd9R4l1dVvBPZPNP8WFY9OOl"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_clip_values_16shots.pt": {
+      "sha256": "21b338926a1316ebea41fb9bf2f0bf2c183e58970dcce11f37a824dac97bb665",
+      "url": "https://drive.google.com/uc?id=15lwyjSUonR4GNdsvrz4DAu8MHCZmIsNR"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_clip_values_8shots.pt": {
+      "sha256": "5e0e9c281a54f1f0d5c85cbf9c94bc225251cd0ff22e6301c9ae60f05abe2832",
+      "url": "https://drive.google.com/uc?id=16-91rG-4gdyqa00AvJVxzggAfGIwYn5V"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_test_clip_f.pt": {
+      "sha256": "3e7d5c2d180709686f7ce161b70612bcfdf9583b474f385a9fafa887789adb4f",
+      "url": "https://drive.google.com/uc?id=1svPD351Lx3onSLjBzJR0NuAZK-jdAxJA"
+    },
+    "tarp/rn50/seed1/imagenet/seed1_test_clip_l.pt": {
+      "sha256": "dd38fb98adcac39909a413e5ca34ddcae05a224263586eede1b1f59bb7822813",
+      "url": "https://drive.google.com/uc?id=1EuvkmeosiqW1sqbjvdsLNaV6fvjZAxjS"
+    },
+    "tarp/rn50/seed2/imagenet/seed2_clip_keys_16shots.pt": {
+      "sha256": "4f1bcd68c2a679da473198fcc7ee768405892258852fb3c075a31d7acbab71c6",
+      "url": "https://drive.google.com/uc?id=1dCy5ZOeQ_m8tHATUQk-fD8fvcKo-e0EH"
+    },
+    "tarp/rn50/seed2/imagenet/seed2_clip_keys_8shots.pt": {
+      "sha256": "be6b39cebe71ba9738302a5c423702b0ff35c6185a585d74e16a716858dcb3f2",
+      "url": "https://drive.google.com/uc?id=1lR6l9-sWHDKnndvv1IGx0flKMMGSVar0"
+    },
+    "tarp/rn50/seed2/imagenet/seed2_clip_values_16shots.pt": {
+      "sha256": "afcd5aff42ef7531e4d75672196a121b44cf9e20faf27f79d0d11c9ba6bff5eb",
+      "url": "https://drive.google.com/uc?id=1S6KlkbFmAwEUD_85mvxP1LiEM3RS8DdX"
+    },
+    "tarp/rn50/seed2/imagenet/seed2_clip_values_8shots.pt": {
+      "sha256": "08e82b087fa7b20ff01252c2af6ec4c4a327d4b15d65625cb2b3a36373bc270c",
+      "url": "https://drive.google.com/uc?id=1nEDcVQ56gyHzUUWnRlwr0OBMJ00uOlWt"
+    },
+    "tarp/rn50/seed3/imagenet/seed3_clip_keys_16shots.pt": {
+      "sha256": "6f23990a746141ee3bde8c6fba5ff815834e5712a627822e15c1b4c8bea6ad51",
+      "url": "https://drive.google.com/uc?id=1lS5Q_Mtz7y5dA577vRmQSVW_YyeczXEE"
+    },
+    "tarp/rn50/seed3/imagenet/seed3_clip_keys_8shots.pt": {
+      "sha256": "bda3b0c2961738fc9070498789bdcc4b463a71bd686278271cf69cdfba95bdbc",
+      "url": "https://drive.google.com/uc?id=1BiIbJh7sf4cLL5Bfd0LdLYFkprrq875G"
+    },
+    "tarp/rn50/seed3/imagenet/seed3_clip_values_16shots.pt": {
+      "sha256": "c41eea67159cf484fc405fd727a43e706ba2aa1a09cf2a66aaa4c0f3b5efd7cd",
+      "url": "https://drive.google.com/uc?id=1xhdHXB8NXwLMbF0CYzR9yrQF4j-ujFul"
+    },
+    "tarp/rn50/seed3/imagenet/seed3_clip_values_8shots.pt": {
+      "sha256": "4caa5a42a3ebfca164f2bad2c094701b2d26936b1317b9cef2d798526f1b31a0",
+      "url": "https://drive.google.com/uc?id=1idy9B_X7oP50ZT_i4fXHlC0IENWRYpJR"
+    },
+    "tarp/utils.py": {
+      "sha256": "9b1dadf708112a16c53298a530cb7bb6553061f4e5e13b00da424aa0daa2d9b9",
+      "url": "https://raw.githubusercontent.com/tjx321/TARP/a6b745b10a0e43ce668ec6a42eaf16144155cbf3/utils.py"
+    }
+  },
+  "tarp_revision": "a6b745b10a0e43ce668ec6a42eaf16144155cbf3"
+}

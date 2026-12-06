@@ -1,0 +1,42 @@
+{
+  "description": "Full CMU-MOSI validation search with checkpoint replay and paired inference.",
+  "steps": [
+    [
+      "provenance"
+    ],
+    [
+      "prepare",
+      "mosi"
+    ],
+    [
+      "multibench",
+      "--dataset",
+      "mosi",
+      "--profile",
+      "paper",
+      "--device",
+      "{device}"
+    ],
+    [
+      "audit-multibench",
+      "--dataset",
+      "mosi",
+      "--profile",
+      "paper",
+      "--device",
+      "{device}"
+    ],
+    [
+      "pair-affect-table1",
+      "--datasets",
+      "mosi",
+      "--profiles",
+      "paper",
+      "--device",
+      "{device}"
+    ],
+    [
+      "report"
+    ]
+  ]
+}

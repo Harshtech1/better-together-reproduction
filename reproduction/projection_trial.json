@@ -1,0 +1,11 @@
+{
+  "trial": "ridge-prototype-initialization-v1",
+  "locked_utc": "2026-12-03T14:56:41Z",
+  "data_status_at_lock": "No local one-shot result files for Food101 or SUN397. The authors' published tables are public. Earlier local pilots on the other seven datasets informed this exploratory hypothesis.",
+  "baseline": "Text-initialized UML with its random image projection",
+  "change": "Use one ridge update to the initial image projection. For each class present in both training streams, normalize its mean image feature to form a row of U and its mean text feature to form a row of V. Put A = U P0^T. Set P1^T = P0^T + U^T (U U^T + I)^-1 (diag(row_norms(A)) V - A). P0 is the same seeded random image projection as the baseline. The ridge penalty is fixed at 1.",
+  "controls": "Identical class-mean text initialization, labeled one-shot training images, released captions, official splits and seeds 1/2/3, batch streams, trainable parameters, optimizer, maximum steps, validation criterion and target-only test. Both arms run on the same device. The update uses only the class labels shared by the training streams.",
+  "held_out_datasets": ["food101", "sun397"],
+  "endpoint": "Compute the paired one-shot accuracy change for each of the three seeds, then average within each dataset. The held-out check succeeds if both dataset means increase and their equally weighted average improves by at least 1 percentage point.",
+  "other_datasets": "Report all nine paired means and their overall average as exploratory. Keep this separate from the original prespecified nine-dataset trimming trial."
+}

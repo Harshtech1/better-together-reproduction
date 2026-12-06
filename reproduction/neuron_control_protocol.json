@@ -1,0 +1,18 @@
+{
+  "purpose": "Exploratory check of how much same-clip association survives conditioning on the sarcasm label. The original validation-ranked correlations were already known when this check was specified.",
+  "seeds": [0, 1, 2],
+  "paper_units": [90, 50, 144, 46, 140, 124, 16, 136, 89, 114],
+  "primary_split": "test",
+  "other_splits": ["train", "validation", "pooled"],
+  "paper_epoch_offsets": [0, 1],
+  "primary_epoch_offset": 1,
+  "endpoint_epoch": 30,
+  "unit_selections": ["paper_ids", "validation_ranked"],
+  "validation_ranking": "Rank all 150 units by absolute overall correlation on the validation split at epoch 30, using ascending unit ID to resolve ties. Evaluate the first ten on held-out test clips.",
+  "statistic": "Mean absolute overall Pearson correlation between visual and text activations across the ten units on the same 138 test clips at epoch 30.",
+  "shuffle": "Independently permute the correspondence between the text and image rows within each true test label. Keep image rows, class means, marginal values and selected units fixed. Use the same shuffle draws across unit selections and model seeds.",
+  "draws": 2000,
+  "rng_seed": 251008492,
+  "p_value": "One-sided Monte Carlo p equals one plus the number of shuffled statistics at least as large as observed, divided by one plus the number of draws. Each of the six diagnostics is reported individually.",
+  "display": "Overlay the published trajectories with the numerically first seed on the held-out test split, mapping paper epoch zero to the first trained epoch. Report both epoch alignments and all splits for all seeds."
+}

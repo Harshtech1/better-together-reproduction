@@ -1,0 +1,141 @@
+"""Count completed comparisons from the saved results for the paper's protocols."""
+import csv
+import json
+import math
+import statistics
+from itertools import product
+
+
+PUBLIC_VISION = ("oxford_pets", "dtd", "caltech101", "oxford_flowers", "ucf101",
+                 "fgvc_aircraft", "stanford_cars", "food101", "sun397")
+CLIP_ENCODERS = ("clip_rn50", "clip_vit_b16")
+CLIP_SHOTS = (1, 2, 4, 8, 16)
+PROBE_METHODS = ("unimodal", "uml", "uml_init")
+
+
+def methods_for(shot):
+    methods = list(PROBE_METHODS)
+    if shot == 1:
+        methods.extend(("trimmed", "capacity_control"))
+    return methods
+
+
+def complete_records(path, methods, seeds):
+    if not path.is_file():
+        return False
+    rows = json.loads(path.read_text())["records"]
+    expected = set(product(methods, seeds))
+    return (len(rows) == len(expected) and {(r["method"], r["seed"]) for r in rows} == expected
+            and all(r["n_test"] > 0 for r in rows))
+
+
+def prompt_runs(root, study, profile="pilot"):
+    runs = {}
+    for shots in CLIP_SHOTS:
+        folder = root/"prompts"/study/f"{shots}shot-{profile}-1_2_3"
+        summary = folder/"summary.json"
+        if not summary.exists():
+            continue
+        run = json.loads(summary.read_text())
+        protocol = run["protocol"]
+        if ((protocol["study"], protocol["profile"], protocol["seeds"], protocol["shots"]) != (study, profile, [1,2,3], shots)
+                or protocol != json.loads((folder/"protocol.json").read_text())):
+            raise ValueError(f"Prompt-study summary disagrees with the run protocol at {folder}")
+        with (folder/"per-seed.csv").open(newline="") as f:
+            records = list(csv.DictReader(f))
+        expected = {(s, "none", "0", "unimodal") for s in (1,2,3)}
+        for seed, method in product((1,2,3), ("uml", "uml_init")):
+            if study == "granularity":
+                expected.update((seed,p,"",method) for p in ("vanilla","cupl"))
+            else:
+                from .prompt_reference import TEXT_SHOTS
+                expected.update((seed,"count",str(n),method) for n in TEXT_SHOTS[1:])
+        actual = {(int(r["seed"]),r["prompt"],r["text_shots_per_class"],r["method"]) for r in records}
+        if (actual != expected or len(records) != len(expected) or run["checkpoints"] != len(records)
+                or len(run["comparison"]) != (6 if study == "granularity" else 16)
+                or not (folder/"validation.csv").is_file() or not (folder/"comparison.csv").is_file()):
+            raise ValueError(f"Incomplete prompt-study result at {folder}")
+        runs[shots] = (folder, run)
+    return runs
+
+
+def clip_cells(root, profile="pilot"):
+    cells = {}
+    for encoder, dataset, shot in product(CLIP_ENCODERS, PUBLIC_VISION, CLIP_SHOTS):
+        directory = root / "aligned" / encoder / dataset / f"{shot}shot-{profile}-1_2_3"
+        summary = directory / "summary.json"
+        if not summary.is_file():
+            continue
+        run = json.loads(summary.read_text())
+        if (run["encoder"], run["dataset"], run["shots"], run["profile"], run["seeds"]) != (
+                encoder, dataset, shot, profile, [1, 2, 3]):
+            raise ValueError(f"CLIP configuration differs from its result directory: {directory}")
+        with (directory / "per-seed.csv").open(newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        if (len(rows) != 9 or {(r["method"], int(r["seed"])) for r in rows} != set(product(PROBE_METHODS, (1, 2, 3)))):
+            raise ValueError(f"Incomplete CLIP seed results: {directory}")
+        methods = {row["method"]: row for row in run["comparison"]}
+        if len(run["comparison"]) != len(PROBE_METHODS) or set(methods) != set(PROBE_METHODS):
+            raise ValueError(f"Incomplete CLIP method comparison: {directory}")
+        for method, result in methods.items():
+            mean = statistics.mean(float(r["test_pct"]) for r in rows if r["method"] == method)
+            if not math.isclose(mean, result["local_pct"], abs_tol=1e-9):
+                raise ValueError(f"CLIP seed scores differ from the reported mean: {directory} {method}")
+        cells[encoder, shot, dataset] = methods
+    return cells
+
+
+def project_counts(root, clip=None):
+    reports = root / "reports"
+    rows = []
+    for profile, label in (("pilot", "fixed settings"), ("paper", "validation grid")):
+        done = 0
+        for dataset, shot in product(PUBLIC_VISION, (1, 2, 4)):
+            methods = methods_for(shot)
+            path = reports / f"{dataset}-{shot}shot-{profile}-12800-{'_'.join(methods)}-1_2_3.json"
+            done += complete_records(path, methods, (1, 2, 3))
+        rows.append((f"Table 2 · frozen image probes, {label}", done, 27, "9 datasets × 3 shot counts, 3 seeds each"))
+    for label, shots in (("Table 17 · 8- and 16-shot frozen image probes", (8,16)),
+                         ("Table 12 · full-data frozen image probes", (-1,))):
+        done = sum(complete_records(reports / f"{ds}-{shot}shot-pilot-12800-unimodal_uml_uml_init-1_2_3.json",
+                                    PROBE_METHODS, (1,2,3)) for ds, shot in product(PUBLIC_VISION, shots))
+        rows.append((label, done, len(PUBLIC_VISION) * len(shots), "9 public datasets, fixed settings, 3 seeds each"))
+    tuned = sum(complete_records(reports / f"{ds}-finetune-paper-12800-unimodal_uml_uml_init-1_2_3.json",
+                                 PROBE_METHODS, (1, 2, 3)) for ds in PUBLIC_VISION)
+    rows.append(("Table 2 · full backbone fine-tuning, validation grid", tuned, 9, "3 methods per dataset"))
+    for profile, label in (("pilot", "fixed settings"), ("paper", "validation grid")):
+        bench = sum(complete_records(reports / f"{ds}-{profile}-x-100-0_1_2.json", ("unimodal", "uml"), (0, 1, 2))
+                    for ds in ("mustard", "mosi", "ur_funny", "mosei"))
+        rows.append((f"Table 1 · public MultiBench, {label}", bench, 4, "The clinical MIMIC-III row requires authorized data"))
+    tokens = sum(complete_records(root/"ssl"/f"{ds}-pilot-100epochs-0_1_2.json", ("unimodal", "uml"), (0, 1, 2))
+                 for ds in ("oxford_pets", "dtd", "ucf101"))
+    rows.append(("Table 1 · self-supervised image and text pilots", tokens, 3, "Oxford Pets, DTD and UCF101"))
+    if clip is None:
+        clip = clip_cells(root)
+    rows.append(("Tables 22–23 · aligned CLIP pilots", len(clip), 90, "9 public datasets × 2 encoders × 5 shot counts"))
+    for folder, label in (("audio", "aligned"), ("audio-unaligned", "unaligned")):
+        count = 0
+        for subset, shot in product((19, 27), (1, 2, 4)):
+            directory = root/folder/f"esc-{subset}-{shot}shot-pilot-0_1_2"
+            path = directory/"summary.json"
+            if path.is_file():
+                means = json.loads(path.read_text())["five_fold_means"]
+                if sorted(row["seed"] for row in means) == [0, 1, 2] and (directory/"per-fold-seed.csv").is_file():
+                    count += 1
+        rows.append((f"Audio target · {label} text pilots", count, 6, "2 ESC subsets × 3 shot counts, 5 folds and 3 seeds"))
+    surfaces = set()
+    for path in (root / "ratios").glob("*/*/summary.json"):
+        run = json.loads(path.read_text())
+        if run["dataset"] in PUBLIC_VISION and run.get("head", "text") == "text" and run["seeds"] == [1, 2, 3]:
+            encoder = run.get("encoder", "dino")
+            if encoder in ("dino", "clip_rn50") and (path.parent/"surface.png").is_file():
+                surfaces.add((run["dataset"], encoder))
+    rows.append(("Section 4.4 · image and text data budgets", len(surfaces), 18,
+                 "9 datasets × 2 encoder settings, text-initialized head"))
+    batch = sum((root/"batch-ratio"/"sun397"/f"{shot}shot-1_2_3"/"summary.json").is_file() for shot in CLIP_SHOTS)
+    rows.append(("Table 27 · ratio of text to image batches", batch, 5, "SUN397, 5 shot counts"))
+    for study, name, comparisons in (("granularity", "Figures 33–34 · class names and descriptions", 30),
+                                     ("counts", "Figure 35 · number of text prompts", 80)):
+        done = sum(len(run["comparison"]) for _,run in prompt_runs(root, study).values())
+        rows.append((name, done, comparisons, "SUN397 plotted points, fixed settings, 3 seeds per point"))
+    return rows

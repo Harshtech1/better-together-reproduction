@@ -1,0 +1,12 @@
+{
+  "recorded_utc": "2026-12-04T16:23:09Z",
+  "reference": "Section B.4.1 refers the standard vision-text benchmarks to Table 5, which specifies a linear-probe search. Evaluate that supervised readout on the frozen Table 1 visual representations.",
+  "scope": "Oxford Pets, the six original fixed 100-epoch encoders. The original logistic test results, the fixed visual blend, and the separate image-only learning-rate winner were already known. The held-out results of these AdamW readouts were unknown at registration.",
+  "frozen_source_sha256": "7a2572e277ae83c80fb493f3e8e3e0c0df04152da694e183e155145940fc59dd",
+  "probe_trainer_sha256": "eba43af836da3c358a901a826156ebe60d8e4538cb47870a4690c27612f48e7b",
+  "inputs": "Keep the original 256-dimensional mean-pooled visual outputs, the train, validation and test IDs, labels and three encoder seeds. Fit each downstream head using visual training examples alone.",
+  "head": "Use the existing bias-free image-only linear head and its multiplicative image scale, AdamW, 0.001 or 0.0001 learning rate, weight decays of 0, 0.001 or 0.01, batches of 8 or 32, scale fixed or learned, cosine scheduling, 50 warmup updates, 1e-5 warmup LR, 12,800 maximum updates, and patience 10. Check validation every 100 updates as in the released trainer.",
+  "selection": "Train all 24 settings on each of the three seeds for each pretraining arm. For each arm choose the setting with highest mean validation accuracy across the three seeds. Ties follow the stored released grid order. Record the selection before opening test representations to score the winning heads.",
+  "estimands": "Primary: difference between UML-pretrained and image-only-pretrained encoders under the selected AdamW readouts. Also report each arm's change from its original logistic classifier. Report paired image intervals from 20,000 draws, keeping all seeds together.",
+  "semantics": "This is a downstream classifier sensitivity. Its optimizer grid and use of precomputed visual outputs leave the original pretraining assumptions visible."
+}

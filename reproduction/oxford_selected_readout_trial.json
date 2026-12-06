@@ -1,0 +1,10 @@
+{
+  "registered_utc": "2026-12-04T03:59:01Z",
+  "scope": "Oxford Pets sensitivity to learning-rate selection on the same 3,669 held-out images. The fixed-setting treatment and test outcomes were already known. Nine of the 18 validation fits had finished at registration.",
+  "training": "Select the original image-only and UML rates separately by mean validation accuracy across seeds 0, 1 and 2 after all 100-epoch fits at 0.0001, 0.001 and 0.01. Use the first maximum in that order for a tie.",
+  "treatment": "Reuse the frozen raw visual classifier from the fixed-setting trial. Average its class probabilities with the selected UML classifier at equal weight, using the same raw classifier for the matched image-only blend.",
+  "comparison": "Compare the blend with selected UML, the raw visual classifier, and the selected image-only blend. Report the three-seed accuracy, paired differences and 95% intervals resampling the 3,669 test images jointly across seeds 20,000 times. Retain all labels, class probabilities, checkpoints and decisions.",
+  "fixed_protocol_sha256": "448fe92f77825f786ee8b6866eeb5f6c21377efb45004044c360efa0c3e34744",
+  "registered_raw_sha256": "844896b53b859f2800e1ca623d3635f08088798655aedd1e7e570456ffe6ea07",
+  "registered_roster_sha256": "fa16d0ba2080d705cff469fc51ec3ac6c267edecc77d5536fb2495c10662a925"
+}

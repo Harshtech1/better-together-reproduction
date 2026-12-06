@@ -1,0 +1,16 @@
+figure,dataset,paper_role,file,label,classname,jpeg_sha256,seed_1_support,seed_2_support,seed_3_support,paper_image_only,paper_uml
+41,oxford_pets,test,oxford_pets/images/Abyssinian_48.jpg,0,Abyssinian,ea7c6848399a1f16cc6433916ee168e3cd5285e79d8a93ace4c48ac904a17e85,0,0,0,Russian Blue,Abyssinian
+41,oxford_pets,train,oxford_pets/images/Abyssinian_141.jpg,0,Abyssinian,3af1c2be8c6b559e0a7c2fe73c642600d35f0901ef5e07bb8d291be4ae0e5696,1,0,0,,
+41,oxford_pets,train,oxford_pets/images/Abyssinian_184.jpg,0,Abyssinian,1f96c76330495ed1bf9d8d212ab8091e7bbd24fdf83482a181aedbb06b690cce,0,0,0,,
+41,oxford_pets,train,oxford_pets/images/Russian_Blue_12.jpg,27,Russian Blue,6e74b67c8d5ed5f15182fe6f9a6f80d215567fe609f95c46aa35159c6f0a0127,1,0,0,,
+41,oxford_pets,train,oxford_pets/images/Russian_Blue_125.jpg,27,Russian Blue,7379a6cff53a73d3ae32fef494402e281294bfc18780f515134c10ec16637096,1,0,0,,
+42,dtd,test,dtd/images/knitted/knitted_0139.jpg,20,knitted,cb4852a82661d9252d851e936bdb8d446a081bb395b73c1ef4fcdd9feaf1f8de,0,0,0,cobwebbed,knitted
+42,dtd,train,dtd/images/cobwebbed/cobwebbed_0105.jpg,6,cobwebbed,754586c1de0b7373cc9dd2618f48bce63706db8750673d6d948bfa0a1ce785a8,1,0,0,,
+42,dtd,train,dtd/images/cobwebbed/cobwebbed_0112.jpg,6,cobwebbed,97dc1f285f351abbde647ecda258a5be50bc8ce71e912b571e698d155ec6bf91,1,0,0,,
+42,dtd,train,dtd/images/knitted/knitted_0156.jpg,20,knitted,814d628ee18ae1d7e9b4596a4035c19a48e7cb18bb0ec701c981fb4b083ece19,1,0,0,,
+42,dtd,train,dtd/images/knitted/knitted_0180.jpg,20,knitted,2e765902af9baff959995493c938b1a633fad71aa56431f2597d6f4f2b626f74,1,0,0,,
+43,oxford_flowers,test,oxford_flowers/jpg/image_00237.jpg,76,passion flower,e35f39e3ec174419350475d8ca0224e776587ee1104a66e80764bbd4e1071c27,0,0,0,ball moss,passion flower
+43,oxford_flowers,train,oxford_flowers/jpg/image_00068.jpg,76,passion flower,d61c0601d94358642252e75244cdabb6c9bdbb1dae92c271cc05f7232a4ce7c8,1,0,0,,
+43,oxford_flowers,train,oxford_flowers/jpg/image_00144.jpg,76,passion flower,5c358abd7fa76857791c6e138121e666e860bbb04d81dff28f5763cad9fbe646,1,0,0,,
+43,oxford_flowers,train,oxford_flowers/jpg/image_06014.jpg,92,ball moss,4f870461dbe4ffaeaf4906cdb27335e19ccbb84511b3d2562b0700a43fbb1b43,1,0,0,,
+43,oxford_flowers,train,oxford_flowers/jpg/image_06039.jpg,92,ball moss,ce75bb9d2e11dcb0c736698eea01d59d361825e7ecbfa7066e8261567c316cb7,1,0,0,,

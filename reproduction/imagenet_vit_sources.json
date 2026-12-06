@@ -1,0 +1,73 @@
+{
+  "files": {
+    "clip_vit_b16/train-00000-of-00006.parquet": {
+      "sha256": "97db317b6a4027ab96e762209f8ba8cb75593b4dc8da425bf911127e10a38631",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00000-of-00006.parquet"
+    },
+    "clip_vit_b16/train-00001-of-00006.parquet": {
+      "sha256": "751f39f8cc33203019839e6caf8c04f1dc824c99748ce87d7d324cae3d1efe35",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00001-of-00006.parquet"
+    },
+    "clip_vit_b16/train-00002-of-00006.parquet": {
+      "sha256": "85dafca65883173200af3da1e3ab446fc8128383b19c2037642acaf18105c469",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00002-of-00006.parquet"
+    },
+    "clip_vit_b16/train-00003-of-00006.parquet": {
+      "sha256": "ff681abe2bb4a319054d01f8264981e8de7c4f08262454ec2950925cd6055b33",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00003-of-00006.parquet"
+    },
+    "clip_vit_b16/train-00004-of-00006.parquet": {
+      "sha256": "801d5bc36c635d51e37d0462c715c5bd4f10f6f6fa11c490ada6073eebee1711",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00004-of-00006.parquet"
+    },
+    "clip_vit_b16/train-00005-of-00006.parquet": {
+      "sha256": "991038d6dfb8a49b4cce03a73ab391fea674c7693cbe8a008c0dbac8284bbe66",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/train-00005-of-00006.parquet"
+    },
+    "clip_vit_b16/validation-00000-of-00001.parquet": {
+      "sha256": "0c7c0d769af86538e57d8483ec5cf463f9d7b77cd2bfcdbbf583741f59820b5d",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features-orderly/resolve/1d2539d177d0e9dbbe0620c916949c9bc764a135/clip_vit_b16/validation-00000-of-00001.parquet"
+    },
+    "publisher/README.md": {
+      "sha256": "72cf12d1c9a40a50fc6cafccf2e02841ad86ef06754ae53ea9101d39f82a167f",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features/resolve/3fe3838dda2c367f6f622c09c4746854ce83e2c5/README.md"
+    },
+    "publisher/preparer.py": {
+      "sha256": "d7ffa95eb57709b15cb808d5d28014a48abfc18903454d06ff2890b310c2361a",
+      "url": "https://huggingface.co/datasets/AbstractPhil/imagenet-clip-features/resolve/3fe3838dda2c367f6f622c09c4746854ce83e2c5/preparer.py"
+    },
+    "tarp/seed1_clip_keys_8shots.pt": {
+      "sha256": "236979f6ef706668a7498d30eaa1fc5d5104decdcc5b65d4eb18f4e82596713e",
+      "url": "https://drive.google.com/uc?id=1IdqCCjiQNrBe4aNZlinRhdEm8wH6YwP2"
+    },
+    "tarp/seed1_clip_values_8shots.pt": {
+      "sha256": "5e0e9c281a54f1f0d5c85cbf9c94bc225251cd0ff22e6301c9ae60f05abe2832",
+      "url": "https://drive.google.com/uc?id=1xTZTEjrCQ6OT2PG_GnUXiE-7eK9C8gxH"
+    },
+    "tarp/seed1_test_clip_f.pt": {
+      "sha256": "66f9a2d2095550a1d513f111a234719fdd92016e3e1bfa4308d6a7d9d5703892",
+      "url": "https://drive.google.com/uc?id=1pZOO1D1ulrD1TumH_9hg8GmMuj2uGuIy"
+    },
+    "tarp/seed1_test_clip_l.pt": {
+      "sha256": "dd38fb98adcac39909a413e5ca34ddcae05a224263586eede1b1f59bb7822813",
+      "url": "https://drive.google.com/uc?id=1_fzUgGpEvSdARvM-Slr64-scNd2n7Z6q"
+    },
+    "tarp/seed2_clip_keys_8shots.pt": {
+      "sha256": "fbded485a4765620e0588bfa4087ffacd5a6b401c28db6fd20840d74c4aa5139",
+      "url": "https://drive.google.com/uc?id=1fLeK_7izhadv6dKmtqa3BArHehzmlZ5c"
+    },
+    "tarp/seed2_clip_values_8shots.pt": {
+      "sha256": "08e82b087fa7b20ff01252c2af6ec4c4a327d4b15d65625cb2b3a36373bc270c",
+      "url": "https://drive.google.com/uc?id=1PXdB9cfljSp7xTTi2o5wyuxG2LtPvlUA"
+    },
+    "tarp/seed3_clip_keys_8shots.pt": {
+      "sha256": "a7d1f6c645ef5c10a1b2df29953fa3ddaa8c2efa7fea459f2fedf4011e791f55",
+      "url": "https://drive.google.com/uc?id=1Px5h3yBflsxZPUq_9Mb1Ds4NFa9GHU51"
+    },
+    "tarp/seed3_clip_values_8shots.pt": {
+      "sha256": "4caa5a42a3ebfca164f2bad2c094701b2d26936b1317b9cef2d798526f1b31a0",
+      "url": "https://drive.google.com/uc?id=1r0kXEz0tSTwHIuZN3Kg6tisKgUjYcNe5"
+    }
+  },
+  "revision": "1d2539d177d0e9dbbe0620c916949c9bc764a135"
+}

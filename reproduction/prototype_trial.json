@@ -1,0 +1,11 @@
+{
+  "trial": "Image prototype scores with text-initialized UML",
+  "recorded_utc": "2026-12-03T19:40:21Z",
+  "status_at_design": "The original pilot scores on these nine datasets and two earlier initialization experiments were known. The new readout had not been evaluated. This is an exploratory benchmark extension.",
+  "primary": "Use all nine public Table 2 datasets with one official training image per class and seeds 1, 2, 3. Compare the fixed-settings text-initialized UML classifier to that same classifier plus a prototype score. Take the mean paired gain across the three splits within each dataset, then give the nine datasets equal weight.",
+  "decision": "The primary improvement criterion is a gain of at least 1 percentage point and a positive lower bound of a paired percentile bootstrap over datasets, using 20000 draws and NumPy seed 2025. Also compare to the prototype alone and to the same combination with an image-only classifier to assess the contribution of UML.",
+  "readout": "Subtract the mean of the labeled support image embeddings from each support and query image. L2-normalize these vectors, average support vectors by class, and L2-normalize each class mean. Compute the query cosine with each class prototype. Center each classifier's scores across classes for each individual query and divide by their L2 norm (epsilon 1e-12). Add the normalized UML and prototype scores with equal weights. Predict the highest scoring class. There is no fitted mixture weight.",
+  "controls": "Use identical support identities, DINOv2-S/14 embeddings, official class order and held-out query images in every arm. Replay the original image-only and text-initialized UML checkpoints. Include the matched-projection image-only checkpoint where available. Refit no UML parameter. Form prototypes exclusively from the official labeled support images. Never estimate statistics across queries.",
+  "secondary": "Run the same fixed readout at two and four shots on the same datasets, and with validation-selected paper-profile checkpoints as they become available. Interpret these outcomes separately from the primary endpoint.",
+  "method_reference": "https://arxiv.org/abs/1911.04623"
+}

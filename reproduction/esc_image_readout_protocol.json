@@ -1,0 +1,11 @@
+{
+  "primary": {"target": "image", "subset": 27, "shots": 1, "profile": "paper"},
+  "baseline": "The validation-selected image + audio + text head on the alternate ImageNet support protocol.",
+  "treatment": "Add the centered and unit-normalized target-support prototype score vector to the centered and unit-normalized baseline classifier score vector with equal weight. Use only the target training rows from the same fold.",
+  "controls": ["unchanged three-modality head", "target-support prototype alone"],
+  "readout_source_sha256": "b8d2d84efdfc2f2c2321d30ab45db1d74c2828d08454e562d5f3c82c30cdc86c",
+  "success": "Gain of at least 1.0 percentage point and a positive lower endpoint of the paired class bootstrap interval.",
+  "uncertainty": "Average within each class over five target folds and three optimizer seeds, then draw 20000 class bootstrap samples with seed 2025.",
+  "secondary": "Report the remaining image and audio target settings, including every fixed-settings result and negative effects.",
+  "selection": "The primary head and the mixing rule are fixed before its test predictions. Selection of the head uses the target validation partition."
+}

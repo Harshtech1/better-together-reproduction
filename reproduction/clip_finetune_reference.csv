@@ -1,0 +1,10 @@
+dataset,unimodal,uml,uml_init
+stanford_cars,36.12,37.00,72.75
+sun397,25.93,24.05,62.33
+fgvc_aircraft,37.70,41.34,66.58
+dtd,51.06,55.67,56.50
+ucf101,52.49,60.48,67.54
+food101,69.24,69.77,76.95
+oxford_pets,63.17,74.49,86.97
+oxford_flowers,88.42,92.57,94.80
+caltech101,83.61,84.79,87.95

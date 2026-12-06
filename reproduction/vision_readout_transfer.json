@@ -1,0 +1,11 @@
+{
+  "registered_utc": "2026-12-04T16:34:43Z",
+  "datasets": ["dtd", "ucf101"],
+  "known_at_registration": "The original Oxford Pets blend, its raw control, the MUStARD transfer, the DTD fixed image-only score of 80.46%, other supervised experiments, and the published Table 1 scores were known. The local DTD and UCF101 fixed UML experiments were unfinished. The raw classifiers and blend predictions for these two Table 1 transfers had not been computed in this study.",
+  "original_protocol_sha256": "448fe92f77825f786ee8b6866eeb5f6c21377efb45004044c360efa0c3e34744",
+  "original_implementation_sha256": "e6bc38a01d8b06a9981490fd22529ead387614f92d2b48fea0cf4b5b4010f3e1",
+  "dtd_original_image_audit_sha256": "dce9b7181a12a95621855d11a835cedfed2ffaa5e73cf20f5a59df5d51a373fe",
+  "design": "Transfer the fixed Oxford Pets visual readout to both remaining standard vision-text datasets in Table 1. For each dataset use the original train, validation and test splits, fixed 100-epoch encoders at LR 0.0001, and seeds 0, 1 and 2. Use the same frozen DINOv2-B/14 class token, C=1 unstandardized lbfgs logistic classifier, 1000 iterations maximum and random_state=0. Fit the raw classifier on training labels once per dataset. Preserve the raw checkpoint, probability arrays and split identifiers before blending with either arm.",
+  "estimands": "Primary per dataset is the accuracy difference between the equal-weight UML-plus-raw probability average and the original UML. Also compare the blend with raw alone and with the equal-weight image-only-plus-raw classifier. Report all five scores. Keep all three seeds together when resampling held-out test images 20,000 times. Apply the original +1 percentage point and positive lower 95% endpoint criterion separately to each dataset. Do not select a setting or a transfer dataset from test outcomes.",
+  "partial_controls": "After the three fixed image-only models are replayed, the standalone raw comparator and its paired difference from these models can be reported while UML trains. These are control results. The final comparison must use precisely the same raw probabilities, labels and held-out per-seed image-only decisions. Preserve original checkpoint hashes and verify both original arm predictions by hash."
+}

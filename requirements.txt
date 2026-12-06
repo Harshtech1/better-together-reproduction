@@ -1,0 +1,10 @@
+# Install a matching CUDA torch/torchvision pair first using https://pytorch.org/get-started/locally/.
+# Core reproduction dependencies and explicit packages previously inherited from the host.
+-r requirements-reproduction.txt
+numpy>=1.26,<3
+Pillow>=10,<13
+matplotlib>=3.8,<4
+tqdm>=4.66,<5
+PyYAML>=6,<7
+regex>=2024.5.15
+safetensors>=0.4.5,<1

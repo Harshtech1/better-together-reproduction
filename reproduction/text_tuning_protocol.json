@@ -1,0 +1,14 @@
+{
+  "paper": "https://arxiv.org/html/2510.08492v1#A5.SS12",
+  "table": 29,
+  "paper_accuracy_pct": {
+    "stanford_cars": {"unimodal": 79.45, "frozen": 84.87, "unfrozen": 84.23},
+    "sun397": {"unimodal": 66.20, "frozen": 66.72, "unfrozen": 65.80}
+  },
+  "seeds": [1, 2, 3],
+  "training": "All original training images. The vision encoder is DINOv2 ViT-S/14. Both UML arms use its 384-to-3200 projection and a randomly initialized shared linear head. Unimodal uses the released image-only head. The auxiliary encoder is OpenLLaMA-3B v2 with mean pooling of nonpadding tokens. The unused language-model vocabulary head is excluded.",
+  "matched_settings": "Each UML pair shares the initial vision/projection/head weights, CuPL text indices, shuffle streams, fixed unit logit scales, batch size 64 for each modality, equal image and text cross-entropy weights, 5e-5 AdamW, zero weight decay, 50-step released warmup and 12800-step cosine schedule. Evaluate only images at update 1 and every 100 subsequent updates, stop after ten validation checks without improvement. Score the earliest validation winner on the entire official test split.",
+  "choices": "Appendix E.12 does not identify the winning caption sample, text loss weight, seeds, or a separate text-encoder learning rate. This fixed-settings reconstruction selects the released option of 15 individual descriptions per eligible class, alpha 1, and the same optimizer and learning rate for both towers. Caption draws are deterministic per seed and use independent data streams. Frozen embeddings come from the corresponding original public checkpoint. The trainable arm updates every embedding, decoder, and final-normalization parameter in FP32.",
+  "engineering_check": "With a small batch of actual unpaired training items, compare pooled resident text features and shared-head logits against the frozen feature cache before training. Check the entire text encoder's first AdamW update parameter by parameter. Dropping its first-step moments after measurement is equivalent for this one-step diagnostic. The full runs retain optimizer moments.",
+  "outputs": "Each full run preserves its roster, settings, validation trajectory, selected image inference model, per-image validation/test decisions, and final decoder weights for the unfrozen arm. A diagnostic update has no benchmark accuracy."
+}

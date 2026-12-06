@@ -1,0 +1,16 @@
+{
+  "recorded_utc": "2026-12-03T22:30:20Z",
+  "question": "Does the unchanged image-support prototype readout improve one-shot text-initialized UML when the vision and caption encoders come from pretrained aligned CLIP?",
+  "known_at_design": "The three original baseline accuracies and the completed DINO/OpenLLaMA and audio transfer experiments are known. No combined score on either CLIP image encoder has been generated for this trial. This is a transfer to other encoders on previously examined datasets.",
+  "datasets": ["oxford_pets", "dtd", "caltech101", "oxford_flowers", "ucf101", "fgvc_aircraft", "stanford_cars", "food101", "sun397"],
+  "encoders": ["clip_rn50", "clip_vit_b16"],
+  "seeds": [1, 2, 3],
+  "shots": 1,
+  "profile": "pilot",
+  "readout_protocol_sha256": "5b009cef332eedbca1b66a4c09c0d30dd546f0074df3c4082f04c84c87374e20",
+  "readout_source_sha256": "b8d2d84efdfc2f2c2321d30ab45db1d74c2828d08454e562d5f3c82c30cdc86c",
+  "paired_design": "Keep the original validated checkpoint, every support and test path, seed and device fixed. Add the same equally weighted support-prototype scores to the three original classifiers. Include prototype alone and each classifier alone. Check all three original prediction vectors against the independent CLIP replay before summarizing each seed.",
+  "primary": "Accuracy change for the augmented text-initialized UML head versus the identical text-initialized UML checkpoint. Average seeds within each encoder and dataset, give both encoders equal weight within a dataset, then give each of the nine datasets equal weight.",
+  "uncertainty": "Use 20,000 paired bootstrap draws of the nine datasets with replacement, NumPy default_rng seed 2025. Keep both encoders, all seeds and both methods together for each resampled dataset. Report the mean and percentile interval for the pooled result and results for each encoder and all three original heads.",
+  "criterion": "As in the original transfer trials, require a primary increase of at least 1.00 percentage point and a 95 percent interval with lower endpoint above zero. Publish either outcome without tuning the readout on these results."
+}

@@ -1,0 +1,9 @@
+{
+  "recorded_utc": "2026-12-03T21:44:56Z",
+  "design": "Explanatory follow-up to the Figure 6 fixed-setting unaligned results. All six original mean results were already known and regular UML underperformed the smaller audio-only classifier. The following matched-capacity control had not been trained or scored.",
+  "question": "On the 27-class one-shot ESC benchmark, how much does auxiliary OpenLLaMA text change target-only accuracy once both arms have the same trainable projection and classifier?",
+  "contrast": "Use the existing randomly initialized UML checkpoint for each of the five support folds and three original optimizer seeds. Train an acoustic-only classifier with an identically initialized 1024-to-3200 projection and 3200-to-27 head. Remove the text stream and its loss. Keep the acoustic batches, seeds, learning rate, scaling, optimizer, scheduler, validation selection and update cap. The text-initialized UML arm is descriptive because it also changes initialization.",
+  "reporting": "Report each paired difference on the original held-out recordings, the ordinary lower-capacity audio-only control, and the matched projection condition. Compute the mean of class gains and a paired 95 percent percentile interval with 20000 class-bootstrap draws at NumPy seed 2025, keeping all recordings and their repeated decisions in each class together. Report either sign. This diagnostic has no confirmatory pass criterion.",
+  "trainer_sha256": "eba43af836da3c358a901a826156ebe60d8e4538cb47870a4690c27612f48e7b",
+  "baseline_source_sha256": "508754059f06769171ca94e7a2292a9fffed5c8bb38e8e0333cfaeb582716364"
+}

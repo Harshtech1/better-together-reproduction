@@ -1,0 +1,16 @@
+{
+  "target": "image",
+  "subset": 27,
+  "shots": 1,
+  "profile": "pilot",
+  "seeds": [0, 1, 2],
+  "folds": [1, 2, 3, 4, 5],
+  "baseline": "The existing three-modality RN50 image classifier initialized from the normalized per-class mean of one auxiliary audio example and its class-name text.",
+  "treatment": "Initialize the same three-modality head from the normalized class-name text alone. Retain the exact image, audio and text training examples, sampler seeds, optimizer, validation interval, selection rule and update budget.",
+  "controls": "Replay the original baseline fit from initialization and require exact equality to the previously selected weight tensor on all fifteen runs. Report the existing image-plus-text head as a separate reference.",
+  "development": "The design follows fixed-settings image and ImageNetV2 baseline results. Both are secondary outcomes. Sketch outcomes have not been scored.",
+  "primary": "ImageNet-Sketch, using every available image in the 27 ESC classes. Average correct fractions per class over five support folds and three seeds, then weight classes equally.",
+  "uncertainty": "Draw 20000 paired bootstrap resamples of classes with seed 2025. Publish the point estimate, interval, original image counts and the separate row-weighted accuracies.",
+  "criterion": "At least 1.0 percentage point higher accuracy than the unchanged three-modality baseline on Sketch, with a positive lower endpoint of the paired 95 percent interval.",
+  "analysis": "Use a single fixed treatment with no parameter tuning on any of the test sets. Preserve losses, ties and negative outcomes."
+}

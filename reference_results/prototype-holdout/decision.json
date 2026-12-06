@@ -1,0 +1,16 @@
+{
+  "change_pp": 0.9789830493183717,
+  "combined_pct": 52.23055927859311,
+  "comparator": "uml_init",
+  "comparator_pct": 51.25157622927475,
+  "datasets": 9,
+  "datasets_improved": 7,
+  "distinct_queries": 18426,
+  "lower_95_pp": 0.28171657703986636,
+  "meets_criterion": false,
+  "paired_seeds": 27,
+  "protocol_sha256": "c256eea837e1a1ce322ad2ff643c6e96a63d621f4aa4fd4b56151aeb7bef844b",
+  "replayed_predictions": 386946,
+  "split_manifest_sha256": "e8d6f4862b7a380fa2bba0580eeb7558a4db0d8bb5cab74c993c491e30a8abc8",
+  "upper_95_pp": 1.7612063786346086
+}

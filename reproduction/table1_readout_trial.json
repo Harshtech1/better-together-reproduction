@@ -1,0 +1,13 @@
+{
+  "registered_utc": "2026-12-03T23:35:28Z",
+  "status_at_registration": "The original three-seed checkpoints and their test results were known. The raw probe and the treatment predictions on these splits had not been computed for this trial. These benchmarks are exploratory holdouts.",
+  "datasets": ["oxford_pets", "mustard"],
+  "primary": "Oxford Pets fixed 100-epoch Table 1 checkpoints, seeds 0, 1 and 2, LR 0.0001. Compare the mean of UML and raw visual class probabilities against the unchanged UML classifier.",
+  "secondary": "Transfer the identical probability blend to the three original validation-selected MUStARD UML checkpoints. Report target only, raw only, and target only plus raw for both datasets.",
+  "raw": "Oxford uses the frozen DINOv2-B/14 class token from the same original 257-token image input. MUStARD uses the temporal mean of the same upstream-normalized unprojected visual input, with the original sequential readout batch size and its padding.",
+  "fit": "Fit one unstandardized sklearn lbfgs logistic regression per dataset on its original training labels, C=1, max_iter=1000, random_state=0. No additional examples or labels. Use scikit-learn class probabilities and its class order for all readouts.",
+  "treatment": "Take the arithmetic mean of raw and the saved learned-readout probabilities, weight 0.5 for each. Use argmax in the original class order. No validation or test selection of weights, temperatures, hyperparameters, or methods.",
+  "criterion": "On Oxford Pets require at least +1.0 percentage point mean gain versus reproduced UML and a strictly positive lower bound of the two-sided 95% interval. Report improvement relative to raw alone and target only plus raw to isolate what UML contributes.",
+  "uncertainty": "Reuse the Table 1 paired bootstrap, 20,000 draws of benchmark test items, keeping all three seeds together. Report repaired and lost predictions by seed. The interval conditions on these trained seeds.",
+  "evidence": "For all three splits save item IDs, ground truth, all original and raw probabilities, original probe parameters and predictions from every arm. Verify the unchanged held-out predictions by hash against the earlier checkpoint audit."
+}

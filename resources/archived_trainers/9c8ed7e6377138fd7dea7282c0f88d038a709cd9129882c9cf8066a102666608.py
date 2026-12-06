@@ -1,0 +1,168 @@
+import csv
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+from reproduction import affect_pairs, mustard_selection, queue, shift_dino, shift_evaluation, shift_reference, shift_support, vision
+
+
+class ShiftReproductionTests(unittest.TestCase):
+    def test_video_clusters_keep_unequal_segment_counts_and_all_seeds(self):
+        truth=np.zeros(3,dtype=int)
+        before=np.tile([0,0,1],(3,1))
+        after=np.tile([1,1,0],(3,1))
+        predictions={"unimodal":before,"uml":after}
+        items=[{"source_video":name} for name in ("a","a","b")]
+        counts,rows=affect_pairs.videos(items,truth,predictions)
+        self.assertEqual(counts["videos"],2)
+        self.assertAlmostEqual(counts["gain_pp"],-100/3)
+        self.assertAlmostEqual(counts["equal_video_gain_pp"],0.)
+        self.assertEqual(len(rows),6)
+        self.assertEqual(affect_pairs.videos([{"source_video":""}]*3,truth,predictions),(None,[]))
+
+    def test_breed_interval_filters_the_species_and_retains_all_its_images(self):
+        from reproduction.oxford_breeds import breed_interval
+        labels=np.array([7,7,12,13])
+        delta=np.tile([1,1,-1,-1],(3,1))
+        result=breed_interval(delta,labels,np.isin(labels,[7,12]))
+        self.assertAlmostEqual(result["gain_pp"],100/3)
+        self.assertAlmostEqual(result["equal_breed_gain_pp"],0.)
+        self.assertEqual((result["breeds_improved"],result["breeds_decreased"],result["images"]),(1,1,3))
+        subset=breed_interval(delta,labels,np.array([True,False,True,False]))
+        self.assertEqual((subset["images"],subset["gain_pp"]),(2,0.))
+
+    def test_causal_class_token_subtraction_recovers_the_spatial_mean(self):
+        from reproduction.oxford_pooling import patch_means
+        class Causal:
+            def encode(self,x,modality):
+                return x.cumsum(1)/torch.arange(1,x.shape[1]+1,device=x.device)[None,:,None]
+        rng=np.random.default_rng(3)
+        tokens=rng.normal(size=(7,257,4)).astype("float32")
+        output=Causal().encode(torch.from_numpy(tokens),"image").numpy()
+        values,errors=patch_means(Causal(),tokens[:,0].copy(),output.mean(1),tokens,torch.device("cpu"))
+        np.testing.assert_allclose(values,output[:,1:].mean(1),atol=1e-6)
+        self.assertLess(max(errors),1e-6)
+
+    def test_selection_excludes_the_evaluated_seed_and_retains_first_ties(self):
+        evidence=[]
+        for method in ("unimodal","uml"):
+            for width,counts in ((10,(1,1,7)),(40,(4,4,1))):
+                for seed,score in enumerate(counts):
+                    evidence.append(dict(method=method,seed=seed,lr=.0001,zdim=width,warm_epochs=0,n_val=10,
+                                         release_correct=score,candidate=f"{method}-{width}-{seed}"))
+        selected={(r["method"],r["rule"],r["seed"]):r for r in mustard_selection.select(evidence)}
+        self.assertEqual(selected["uml","shared",0]["width"],10)
+        self.assertEqual(selected["uml","shared",0]["validation_ties"],2)
+        self.assertEqual(selected["unimodal","per_seed",2]["width"],10)
+        self.assertEqual(selected["unimodal","other_two_seeds",2]["width"],40)
+
+    def test_text_tuning_waits_for_decoder_memory_and_uses_ready_control(self):
+        jobs=[(method,["text-tuning","--datasets","stanford_cars","--methods",method,"--seeds","1"])
+              for method in ("unfrozen","frozen")]
+        state={name:{"state":"queued","arguments":args} for name,args in jobs}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            with patch.object(queue,"OUT",root), patch.object(Path,"read_text",side_effect=[
+                        f"MemAvailable: {10*1024**2} kB",f"MemAvailable: {60*1024**2} kB"]):
+                sequence=[name for name,_ in queue.text_tuning_jobs(jobs,state,root)]
+        self.assertEqual(sequence,["frozen","unfrozen"])
+
+    def test_bert_vision_shared_prefix_and_staged_unfreezing(self):
+        import contextlib
+        import json
+        from transformers import BertConfig
+        from reproduction import bert_vision, bert_vision_data, bert_vision_run
+        cfg=BertConfig(hidden_size=8,num_hidden_layers=1,num_attention_heads=2,intermediate_size=16,
+                       hidden_dropout_prob=.1,attention_probs_dropout_prob=.1)
+        def tiny(init,seed,device):
+            return bert_vision.PatchClassifier(cfg,2,seed,device),{}
+        torch.manual_seed(500)
+        data=[(torch.rand(3,224,224),i%2) for i in range(4)]
+        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as mocks:
+            base=Path(tmp)
+            for obj,name,value in ((bert_vision_data,"BASE",base),(bert_vision,"make",tiny),
+                                   (bert_vision_run,"STEPS",4),(bert_vision_run,"WARM_STEPS",2),(bert_vision_run,"BATCH",2)):
+                mocks.enter_context(patch.object(obj,name,value))
+            args=("supplemental","raw-source",data,torch.device("cpu"),1)
+            bert_vision_run.train("scratch",1,"frozen",2,*args)
+            folder=base/"supplemental/runs/scratch/seed-1"
+            prefix=torch.load(folder/"step-2000.pt",weights_only=True)
+            self.assertEqual(prefix["step"],2)
+            self.assertNotIn("encoder",prefix["model"])
+            bert_vision_run.train("scratch",1,"unfreeze_after_2000",4,*args)
+            bert_vision_run.train("scratch",1,"frozen",4,*args)
+            frozen,staged=(json.loads((folder/r/"fit.json").read_text()) for r in bert_vision_run.REGIMES)
+            self.assertEqual(frozen["prefix_sha256"],staged["prefix_sha256"])
+            self.assertEqual(frozen["identity"],staged["identity"])
+            item=torch.load(folder/"unfreeze_after_2000/model.pt",weights_only=True)
+            original,_=tiny("scratch",1,torch.device("cpu"))
+            self.assertTrue(any(not torch.equal(weight,original.encoder.state_dict()[name])
+                                for name,weight in item["encoder"].items()))
+            self.assertEqual(bert_vision.verify_forward(original,data[0][0][None])["tokens"],197)
+
+    def test_masked_predictions_keep_original_class_ids(self):
+        cfg=dict(seed=1,aligned_encoder="clip_vit_b16",image_dim=2,classes=1000,logit=0.)
+        model=vision.make_probe(cfg,torch.device("cpu"))
+        with torch.no_grad():
+            model.head.weight.fill_(-1)
+            model.head.weight[17]=torch.tensor([1.,0.])
+            model.head.weight[808]=torch.tensor([0.,1.])
+            model.head.weight[900]=torch.tensor([2.,2.])
+        pred,ties=shift_evaluation.predict(model,torch.eye(2),[17,808],torch.device("cpu"))
+        self.assertEqual(pred["domain"].tolist(),[17,808])
+        self.assertEqual(pred["all1000"].tolist(),[900,900])
+        self.assertEqual(ties,{"domain":0,"all1000":0})
+
+    def test_dino_projected_readout_on_restricted_label_space(self):
+        cfg=dict(seed=3,image_dim=2,text_dim=3,classes=1000,method="uml",learn_scale=True)
+        model=vision.make_probe(cfg,torch.device("cpu"))
+        with torch.no_grad():
+            model.project.weight.copy_(torch.tensor([[1.,0.],[0.,2.],[.5,.5]]))
+            model.head.weight.zero_()
+            model.head.weight[16,0]=-1
+            model.head.weight[900,1]=-1
+            model.img_scale.fill_(-2.)
+        output,ties=shift_dino.classify(model,torch.eye(2),np.array([16,900]),torch.device("cpu"))
+        self.assertEqual(output["domain"].tolist(),[16,900])
+        self.assertEqual(output["all1000"].tolist(),[16,900])
+        self.assertEqual(sum(ties.values()),0)
+
+    def test_micro_accuracy_and_macro_accuracy_on_unequal_classes(self):
+        y=np.array([6,6,6,22])
+        before=np.tile([6,6,6,6],(3,1))
+        after=np.tile([22,22,22,22],(3,1))
+        row=shift_evaluation.paired_gain(y,before,after)
+        self.assertAlmostEqual(row["gain_pp"],-50.)
+        self.assertAlmostEqual(row["macro_gain_pp"],0.)
+        self.assertLess(row["low_pp"],row["gain_pp"])
+        self.assertGreater(row["high_pp"],row["gain_pp"])
+
+    def test_duplicate_components_include_indirect_matches(self):
+        links={"a":["b"],"z":["c","d"],"d":["b"],"independent":["x"]}
+        groups=shift_support.components(links)
+        self.assertEqual(len({groups[n] for n in "abcdz"}),1)
+        self.assertEqual(groups["independent"],groups["x"])
+        self.assertNotEqual(groups["x"],groups["z"])
+
+    def test_published_vector_bars_match_checked_reference(self):
+        pdf=Path(__file__).resolve().parents[2]/"Stronger Unimodal Models.pdf"
+        if not pdf.is_file():
+            self.skipTest("The supplied paper PDF is unavailable in this checkout")
+        with Path(shift_reference.__file__).with_name("shift_figure_reference.csv").open(newline="") as stream:
+            expected=list(csv.DictReader(stream))
+        actual=[{k:str(v) for k,v in row.items()} for row in shift_reference.extract(pdf)]
+        self.assertEqual(actual,expected)
+        self.assertEqual(len(actual),70)
+        from reproduction import bert_vision_reference
+        with Path(bert_vision_reference.__file__).with_suffix(".csv").open(newline="") as stream:
+            expected_bert=list(csv.DictReader(stream))
+        bars=bert_vision_reference.extract(pdf)
+        self.assertEqual([{k:str(v) for k,v in r.items()} for r in bars],expected_bert)
+
+
+if __name__=="__main__":
+    unittest.main()

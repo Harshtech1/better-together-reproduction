@@ -1,0 +1,176 @@
+"""Restore the local user services after a machine restart, preserving completed evidence."""
+import json
+import hashlib
+import subprocess
+import sys
+
+from .common import OUT, ROOT, fingerprint
+from .queue import DATASETS, commands, current_result, recovered_grid
+from .paper_checks import paper_jobs, prototype_audit_current, prototype_progress, ready_reports, verified_reports
+
+MUSTARD_SOURCE = "c4df0f9d7d5702b526670d44ccd65926049658472d0ff356588346aaf7bca9c7"
+
+
+def phase_done(phase):
+    folder = OUT / "queue" if phase == "benchmarks" else OUT / "queue" / phase
+    path = folder / "status.json"
+    state = json.loads(path.read_text()) if path.exists() else {}
+    return all(state.get(name, {}).get("arguments") == args and current_result(phase,args) and
+               (state[name]["state"] == "complete" or (state[name]["state"] == "failed" and recovered_grid(phase, name)))
+               for name, args in commands(phase))
+
+
+def start(name, arguments, complete, *, log=None, threads=2, nice=10):
+    unit = "better-together-" + name
+    check = subprocess.run(["systemctl", "--user", "is-active", unit], capture_output=True, text=True)
+    if check.stdout.strip() in ("active", "activating", "reloading"):
+        print(f"{name}: already running")
+        return
+    if complete:
+        print(f"{name}: completed evidence exists")
+        return
+    cmd = ["systemd-run", "--user", "--collect", "--unit=" + unit, "--working-directory=" + str(ROOT),
+           f"--property=Nice={nice}", f"--setenv=OMP_NUM_THREADS={threads}", "--setenv=OPENBLAS_NUM_THREADS=2",
+           "--setenv=TOKENIZERS_PARALLELISM=false"]
+    if log:
+        cmd.extend(["--property=StandardOutput=append:" + str(OUT / log), "--property=StandardError=inherit"])
+    subprocess.run([*cmd, sys.executable, "-u", *arguments], check=True)
+
+
+def resume():
+    OUT.mkdir(parents=True, exist_ok=True)
+    reports = OUT / "reports"
+    if (OUT/"imagenet-esc/inputs/summary.json").is_file():
+        esc_image_services()
+    from .ssl_report import completed as ssl_results
+    start("ssl-audit", ["reproduce.py","audit-ssl","--wait"],len(ssl_results(OUT))==6,
+          log="ssl-audit.log",nice=13)
+    paired = ("mustard", "oxford_pets", "dtd", "ucf101")
+    start("table1-paired", ["reproduce.py", "pair-table1", "--datasets", *paired, "--wait"],
+          all((OUT/"table1-paired"/ds/"summary.json").is_file() for ds in paired), log="table1-paired.log", nice=13)
+    start("sun397", ["reproduce.py", "prepare", "sun397"], (OUT/"assets/sun397/source.json").is_file(),
+          log="sun397-download.log", nice=12)
+    mustard = ["reproduce.py","multibench","--dataset","mustard","--profile","paper"]
+    if (OUT/"provenance"/"sources"/(MUSTARD_SOURCE+".py")).exists():
+        mustard.extend(["--source-sha256", MUSTARD_SOURCE])
+    start("mustard", mustard,
+          (reports/"mustard-paper-x-100-0_1_2.json").is_file(), log="mustard-paper.log")
+    start("clip-fewshot-grid", ["-m","reproduction.queue","--phase","clip-fewshot-grid","--after-unit","better-together-prompt-counts.service"],
+          phase_done("clip-fewshot-grid"), threads=2, nice=14)
+    start("appendix-ratios",["-m","reproduction.queue","--phase","appendix-ratios","--after-unit","better-together-prompt-audit.service"],
+          phase_done("appendix-ratios"),threads=2,nice=14)
+    from .clip_fewshot_report import completed as clip_fewshot_results
+    start("clip-fewshot-audit",["reproduce.py","audit-clip-fewshot","--resume"],
+          len(clip_fewshot_results(OUT,"pilot"))==90,log="clip-fewshot-audit.log",threads=2,nice=14)
+    start("clip-prototypes", ["-m", "reproduction.queue", "--phase", "clip-prototypes",
+                              "--after-unit", "better-together-clip-fewshot-audit.service"],
+          (OUT/"clip-prototypes/decision.json").is_file(), threads=2, nice=13)
+    for phase, predecessor in (("benchmarks", None), ("ssl", "mustard"), ("ssl-grid", "ssl"),
+                               ("aligned", None), ("clip-full", "aligned"), ("ratios", None), ("clip-ratios", None), ("ratio-heads", None),
+                               ("batch-ratios", "aligned"), ("public-tables", "batch-ratios"),
+                               ("prompt-granularity", "clip-ratios"), ("prompt-counts", "ratios"),
+                               ("additional-shots", None), ("backbone-probes", "additional-shots"), ("appendix-probe-grids", "additional-shots"),
+                               ("unrelated-text", "prompt-granularity"), ("unrelated-grid","unrelated-text"), ("clip-full-grid", "clip-full"),
+                               ("language-encoders", "prompt-granularity"), ("language-grid", "language-encoders"),
+                               ("finetune-ratios", "benchmarks"), ("clip-tuning", None), ("oxford-ssl-grid", None),
+                               ("backbone-tuning","oxford-ssl-grid"), ("prompt-grid","unrelated-grid"), ("text-tuning",None),
+                               ("backbone-probe-grid","clip-full-grid")):
+        args = ["-m", "reproduction.queue", "--phase", phase]
+        if predecessor:
+            args.extend(["--after-unit", "better-together-" + predecessor + ".service"])
+        start(phase, args, phase_done(phase))
+    public_state = OUT / "queue/public-tables/status.json"
+    if public_state.is_file():
+        jobs = json.loads(public_state.read_text())
+        for ds in ("mosi", "ur_funny", "mosei"):
+            name = f"{ds}-paper"
+            if jobs.get(name, {}).get("state") == "failed":
+                start(f"{ds}-retry", ["reproduce.py", "multibench", "--dataset", ds, "--profile", "paper"],
+                      (reports / f"{ds}-paper-x-100-0_1_2.json").is_file(), log=f"{ds}-paper-retry.log", nice=13)
+    start("neurons", ["reproduce.py","neurons","--device","cpu"], (OUT/"analyses/mustard-neurons/latest.json").is_file(),
+          log="mustard-neurons.log", threads=3, nice=12)
+    from .neuron_figure_report import completed as checked_neurons
+    start("neuron-figures", ["reproduce.py", "neuron-figures"], bool(checked_neurons(OUT)),
+          log="mustard-neuron-figures.log", threads=3, nice=12)
+    from .coverage import CLIP_SHOTS, prompt_runs
+    if all(len(prompt_runs(OUT,s))==5 for s in ("counts","granularity")):
+        start("prompt-audit", ["reproduce.py","audit-prompts"],
+              all((OUT/"checks/prompts/pilot"/s/f"{n}shot/summary.json").is_file()
+                  for s in ("counts","granularity") for n in CLIP_SHOTS),log="sun397-prompt-audit.log",threads=2,nice=14)
+    audio_done = all((OUT/"audio"/f"esc-{n}-{s}shot-pilot-0_1_2"/"summary.json").is_file()
+                     for n in (19,27) for s in (1,2,4))
+    start("audio", ["reproduce.py","audio","--device","cpu"], audio_done, log="esc-audio.log", nice=13)
+    from .audio_table import completed as audited_audio
+    start("audio-audit", ["reproduce.py","audit-audio"], len(audited_audio(OUT,"pilot")) == 12, log="esc-audio-audit.log", nice=12)
+    start("audio-grid", ["-m","reproduction.queue","--phase","audio-grid","--after-unit","better-together-audio-audit.service"],
+          phase_done("audio-grid"), threads=1, nice=16)
+    start("audio-primary", ["-m", "reproduction.queue", "--phase", "audio-primary"],
+          phase_done("audio-primary"), threads=1, nice=14)
+    from .audio_prototypes import current as audio_transfer_current
+    start("audio-transfer", ["reproduce.py", "audio-prototypes", "--profile", "paper", "--wait"],
+          all(audio_transfer_current(n, s, "paper") for n in (19, 27) for s in (1, 2, 4)),
+          log="esc-transfer.log", threads=2, nice=14)
+    unaligned_done = all((OUT/"audio-unaligned"/f"esc-{n}-{s}shot-pilot-0_1_2"/"summary.json").is_file()
+                         for n in (19,27) for s in (1,2,4))
+    start("audio-unaligned", ["reproduce.py","audio","--encoder","openllama","--device","cpu","--text-device","cuda"],
+          unaligned_done, log="esc-openllama.log", nice=13, threads=3)
+    start("audio-unaligned-grid", ["-m","reproduction.queue","--phase","audio-unaligned-grid","--after-unit","better-together-audio-grid.service"],
+          phase_done("audio-unaligned-grid"), nice=16, threads=3)
+    ratio_runs = [json.loads(path.read_text()) for path in (OUT/"ratios/oxford_pets").glob("*/summary.json")
+                  if (path.parent/"surface.png").is_file()]
+    ratio_done = any(run.get("encoder","dino") == "dino" and run.get("head","text") == "text" and
+                     run.get("seeds") == [1,2,3] for run in ratio_runs)
+    start("oxford-ratio", ["reproduce.py","ratio","--device","cpu"], ratio_done, log="oxford-ratio.log", threads=3, nice=12)
+    start("projection", ["reproduce.py","projection-trial","--wait-for-features"],
+          all((OUT/"projection"/ds/"summary.json").exists() for ds in DATASETS), log="projection-trial.log")
+    full_oxford = reports / "oxford_pets-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json"
+    start("oxford-grid", ["-m", "reproduction.queue", "--phase", "oxford-grid", "--after-unit",
+                          "better-together-projection.service"], full_oxford.is_file() or phase_done("oxford-grid"))
+    start("fewshot-grids", ["-m", "reproduction.queue", "--phase", "fewshot-grids", "--after-unit",
+                            "better-together-oxford-grid.service"], phase_done("fewshot-grids"))
+    start("geometry-grid", ["-m", "reproduction.queue", "--phase", "geometry-grid"], phase_done("geometry-grid"), threads=3, nice=14)
+    start("sun-geometry", ["reproduce.py","geometry","--dataset","sun397","--wait-for-reports"],
+          (OUT/"analyses/geometry/sun397/pilot/summary.json").exists(), log="sun397-geometry.log", threads=3, nice=12)
+    key = dict(datasets=list(DATASETS), shots=[1,2,4], profile="pilot", seeds=[1,2,3])
+    audit_summary = OUT/"checks/table2"/fingerprint(key)/"summary.json"
+    audit_done = audit_summary.is_file() and json.loads(audit_summary.read_text())["success"]
+    start("table2-audit", ["reproduce.py", "audit-table2", "--wait-for-reports"], audit_done, log="table2-audit.log", nice=12)
+    appendix_key = dict(datasets=list(DATASETS), shots=[8,16,-1], profile="pilot", seeds=[1,2,3])
+    appendix_audit = OUT / "checks" / "table2" / fingerprint(appendix_key) / "summary.json"
+    start("appendix-probe-audit", ["reproduce.py", "audit-table2", "--shots", "8", "16", "-1", "--wait-for-reports"],
+          appendix_audit.is_file() and json.loads(appendix_audit.read_text())["success"], log="appendix-probe-audit.log", nice=13)
+    verified = ready_reports(OUT).keys() & verified_reports(OUT)
+    start("paper-checks", ["reproduce.py", "audit-paper-results", "--wait"],
+          len(verified) == sum(1 for _ in paper_jobs()), log="paper-checks.log", nice=13)
+    _, scored = prototype_progress(OUT)
+    start("prototype-paper", ["reproduce.py", "follow-prototypes", "--wait"],
+          len(scored) == 3 * len(DATASETS) and prototype_audit_current(OUT, scored),
+          log="prototype-paper.log", nice=13)
+    from .holdout_report import verified_cells as holdout_cells
+    start("prototype-holdout", ["reproduce.py", "prototype-holdout"], len(holdout_cells(OUT)) == len(DATASETS),
+          log="prototype-holdout.log", nice=12)
+    mustard_result = reports/"mustard-paper-x-100-0_1_2.json"
+    if mustard_result.is_file():
+        digest = hashlib.sha256(mustard_result.read_bytes()).hexdigest()
+        start("mustard-curriculum", ["reproduce.py", "check-curriculum"],
+              (OUT/"checks"/"mustard-curriculum"/digest/"summary.json").is_file(), log="mustard-curriculum.log", nice=15)
+
+
+def esc_image_services():
+    for target in ("image","audio"):
+        complete = all((OUT/"imagenet-esc/three-modal"/p/f"{target}-{n}-{k}shot"/"summary.json").is_file()
+                       for p in ("pilot","paper") for n in (19,27) for k in (1,2,4))
+        start("esc-three-modal-"+target, ["reproduce.py","esc-three-modal","--targets",target,"--profiles","pilot","paper"],
+              complete, log=f"esc-three-modal-{target}.log", threads=1, nice=12)
+    complete = all((OUT/"imagenet-esc/checks"/p/f"{t}-{n}-{k}shot"/"summary.json").is_file()
+                   for p in ("pilot","paper") for t in ("image","audio") for n in (19,27) for k in (1,2,4))
+    start("esc-three-modal-audit", ["reproduce.py","audit-esc-three-modal","--wait"],complete,
+          log="esc-three-modal-audit.log",threads=2,nice=13)
+    if (OUT/"imagenet-esc/imagenetv2/inputs/summary.json").is_file():
+        done = all((OUT/"imagenet-esc/imagenetv2"/p/f"image-{n}-{k}shot/summary.json").is_file()
+                   for p in ("pilot","paper") for n in (19,27) for k in (1,2,4))
+        start("esc-imagenetv2",["reproduce.py","esc-imagenetv2","--wait"],done,log="esc-imagenetv2.log",threads=1,nice=14)
+    trial = OUT / "imagenet-esc/initialization-trial"
+    if (trial / "summary.json").is_file():
+        start("esc-initialization-grid", ["reproduce.py", "esc-initialization-grid"],
+              (trial / "validation-grid/summary.json").is_file(), log="esc-initialization-grid.log", threads=1, nice=14)

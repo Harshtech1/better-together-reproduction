@@ -1,0 +1,403 @@
+"""Reproduce the experiments on a single machine from the repository root."""
+import argparse
+from reproduction.coverage import LANGUAGE_ENCODERS, OTHER_BACKBONES, PUBLIC_VISION
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="command", required=True)
+    prepare = subs.add_parser("prepare", help="Download and verify published inputs")
+    prepare.add_argument("assets", nargs="+")
+    features = subs.add_parser("features", help="Cache frozen DINOv2 and OpenLLaMA embeddings")
+    features.add_argument("--dataset", default="oxford_pets")
+    features.add_argument("--kind", nargs="+", choices=["image", "text"], default=["image", "text"])
+    features.add_argument("--batch-size", type=int, default=32)
+    features.add_argument("--device", default="cuda")
+    ssl_features = subs.add_parser("ssl-features", help="Cache full patch and token sequences for Table 1")
+    ssl_features.add_argument("--dataset", choices=["oxford_pets", "dtd", "ucf101"], default="oxford_pets")
+    ssl_features.add_argument("--device", default="cuda")
+    ssl = subs.add_parser("ssl-vision", help="Train the Table 1 four-layer, four-head autoregressive vision/text model")
+    ssl.add_argument("--dataset", choices=["oxford_pets", "dtd", "ucf101"], default="oxford_pets")
+    ssl.add_argument("--seeds", type=int, nargs="+", default=[0,1,2])
+    ssl.add_argument("--epochs", type=int, default=100)
+    ssl.add_argument("--profile", choices=["pilot","lr-grid"], default="pilot")
+    ssl.add_argument("--device", default="cuda")
+    aligned = subs.add_parser("aligned-vision", help="Frozen CLIP baselines for Tables 21–23 and Appendix F.2")
+    aligned.add_argument("--datasets", nargs="+", default=["oxford_pets","dtd","oxford_flowers"])
+    aligned.add_argument("--encoders", nargs="+", choices=["clip_rn50","clip_vit_b16"], default=["clip_rn50"])
+    aligned.add_argument("--shots", type=int, nargs="+", choices=[-1,1,2,4,8,16], default=[2], help="Use -1 for all training images in Table 21")
+    aligned.add_argument("--seeds", type=int, nargs="+", default=[1,2,3])
+    aligned.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    aligned.add_argument("--device", default="cuda")
+    aligned.add_argument("--feature-device", help="Device used to produce the frozen embeddings, defaults to the probe device")
+    unrelated = subs.add_parser("unrelated-text", help="Table 24, SUN397 classification with unrelated Stanford Cars captions")
+    unrelated.add_argument("--shots", type=int, nargs="+", choices=[1,2,4,8,16], default=[1,2,4,8,16])
+    unrelated.add_argument("--seeds", type=int, nargs="+", default=[1,2,3])
+    unrelated.add_argument("--device", default="cpu")
+    unrelated.add_argument("--profile", choices=["pilot","paper"],default="pilot")
+    unrelated_audit = subs.add_parser("audit-unrelated",help="Replay the four Table 24 caption controls and validate their classifier rows")
+    unrelated_audit.add_argument("--shots",type=int,nargs="+",choices=[1,2,4,8,16],default=[1,2,4,8,16])
+    unrelated_audit.add_argument("--profile",choices=["pilot","paper"],default="pilot")
+    unrelated_audit.add_argument("--device",default="cpu")
+    languages = subs.add_parser("language-encoders", help="Compare four frozen text encoders and image-only training on SUN397 for Figure 32")
+    languages.add_argument("--encoder", choices=LANGUAGE_ENCODERS, required=True)
+    languages.add_argument("--shots", type=int, nargs="+", choices=[1,2,4,8,16], default=[1,2,4,8,16])
+    languages.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    languages.add_argument("--device", default="cpu", help="Device for training the classifier")
+    languages.add_argument("--feature-device", default="cuda", help="Device used to extract the frozen language embeddings")
+    language_features = subs.add_parser("language-features", help="Cache and verify the alternate Figure 32 SUN397 caption embeddings")
+    language_features.add_argument("--encoders", nargs="+", choices=["bert","roberta","gpt2"], default=["bert","roberta","gpt2"])
+    language_features.add_argument("--device", default="cuda")
+    holdout = subs.add_parser("prototype-holdout", help="Test the unchanged one-shot prototype rule on reserved training images")
+    holdout.add_argument("--datasets", nargs="+", choices=PUBLIC_VISION, default=list(PUBLIC_VISION))
+    holdout.add_argument("--device", default="cuda")
+    holdout_mode = holdout.add_mutually_exclusive_group()
+    holdout_mode.add_argument("--prepare-only", action="store_true", help="Record all nine partitions before training")
+    holdout_mode.add_argument("--audit-only", action="store_true", help="Replay predictions and verify saved evidence")
+    audit = subs.add_parser("audit-table2", help="Replay held-out predictions from saved Table 2 checkpoints")
+    audit.add_argument("--datasets", nargs="+", default=["oxford_pets","dtd","caltech101","oxford_flowers","ucf101","fgvc_aircraft","stanford_cars","food101","sun397"])
+    audit.add_argument("--shots", type=int, nargs="+", choices=[1,2,4,8,16,-1], default=[1,2,4])
+    audit.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    audit.add_argument("--device", default="cuda")
+    audit.add_argument("--wait-for-reports", action="store_true")
+    clip_audit = subs.add_parser("audit-clip-full", help="Re-select and replay the Table 21 full-data CLIP checkpoints")
+    clip_audit.add_argument("--datasets", nargs="+", choices=PUBLIC_VISION, default=list(PUBLIC_VISION))
+    clip_audit.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    checks = subs.add_parser("audit-paper-results", help="Verify completed public Table 1 MultiBench and Table 2 few-shot searches")
+    checks.add_argument("--wait", action="store_true", help="Keep checking new reports while the training services run")
+    follow = subs.add_parser("follow-prototypes", help="Score the prototype trial as each independent paper-grid replay finishes")
+    follow.add_argument("--wait", action="store_true", help="Follow new validation-selected checkpoints until all 27 reports arrive")
+    warmup = subs.add_parser("check-curriculum", help="Compare target-first and auxiliary-first warmup on MUStARD validation")
+    warmup.add_argument("--device", default="cuda")
+    pooling = subs.add_parser("check-pooling", help="Compare padded and observed-frame means on the saved MUStARD encoders")
+    pooling.add_argument("--device", default="cuda")
+    audit_mb = subs.add_parser("audit-multibench", help="Refit target-only probes on saved MultiBench encoders and replay test scores")
+    audit_mb.add_argument("--dataset", choices=["mustard","mosi","mosei","ur_funny","mimic","mimic_legacy"], default="mustard")
+    audit_mb.add_argument("--profile", choices=["paper","pilot","warmup"], default="paper")
+    audit_mb.add_argument("--warm-modality", choices=["x","y","release-y"], default="x")
+    audit_mb.add_argument("--seeds", nargs="+", type=int, default=[0,1,2])
+    audit_mb.add_argument("--device", default="cuda")
+    prompts = subs.add_parser("prompt-study", help="Reproduce the SUN397 prompt ablations in Figures 33–35")
+    prompts.add_argument("--study", choices=["granularity","counts"], required=True)
+    prompts.add_argument("--shots", type=int, nargs="+", choices=[1,2,4,8,16], default=[1,2,4,8,16])
+    prompts.add_argument("--seeds", type=int, nargs="+", choices=[1,2,3], default=[1,2,3])
+    prompts.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    prompts.add_argument("--device", default="cpu")
+    prompts.add_argument("--feature-device", default="cuda", help="Device for the class-name language embeddings")
+    schedule = subs.add_parser("batch-ratio", help="SUN397 single-modality batch schedules from Table 27")
+    schedule.add_argument("--shots", nargs="+", type=int, choices=[1,2,4,8,16], default=[1,2,4,8,16])
+    schedule.add_argument("--seeds", nargs="+", type=int, default=[1,2,3])
+    schedule.add_argument("--device", default="cuda")
+    vision = subs.add_parser("vision", help="Table 2 frozen-feature probe and initialization comparison")
+    vision.add_argument("--dataset", default="oxford_pets")
+    vision.add_argument("--shots", type=int, choices=[-1, 1, 2, 4, 8, 16], default=1)
+    vision.add_argument("--seeds", nargs="+", type=int, default=[1, 2, 3])
+    vision.add_argument("--methods", nargs="+", choices=["unimodal","uml","uml_init","trimmed","capacity_control"],
+                        default=["unimodal","uml","uml_init","trimmed","capacity_control"])
+    vision.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    vision.add_argument("--max-steps", type=int, default=12800)
+    vision.add_argument("--device", default="cuda")
+    ft = subs.add_parser("finetune", help="Table 2 full-data DINOv2 fine-tuning")
+    ft.add_argument("--dataset", default="oxford_pets")
+    ft.add_argument("--seeds", nargs="+", type=int, default=[1,2,3])
+    ft.add_argument("--methods",nargs="+",choices=["unimodal","uml","uml_init"],default=["unimodal","uml_init"])
+    ft.add_argument("--profile",choices=["pilot","paper"],default="pilot")
+    ft.add_argument("--max-steps",type=int,default=12800)
+    ft.add_argument("--device",default="cuda")
+    train = subs.add_parser("multibench", help="Table 1 target-only linear probes")
+    train.add_argument("--dataset", choices=["mustard", "mosi", "mosei", "ur_funny", "mimic", "mimic_legacy"], default="mustard")
+    train.add_argument("--profile", choices=["pilot", "paper","warmup"], default="pilot")
+    train.add_argument("--warm-modality", choices=["x", "y","release-y"], default="x")
+    train.add_argument("--epochs", type=int, default=100)
+    train.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    train.add_argument("--device", default="cuda")
+    train.add_argument("--source-sha256", help="Resume a prior sweep using its locally archived MultiBench runner")
+    gauss = subs.add_parser("gaussian", help="Appendix E.14 fixed-budget reconstruction")
+    subs.add_parser("figure39", help="Measure and replay the two held-out Gaussian reconstruction trajectories")
+    paired = subs.add_parser("pair-table1", help="Compare the paired Table 1 predictions at the held-out item level")
+    paired.add_argument("--datasets", nargs="+", choices=["mustard","oxford_pets","dtd","ucf101"], default=["mustard","oxford_pets"])
+    paired.add_argument("--device", default="cuda")
+    paired.add_argument("--wait", action="store_true", help="Process each vision arm as its independent replay completes")
+    clip_ft = subs.add_parser("clip-finetune", help="Reproduce Table 20 from the original RN50 weights and raw images")
+    clip_ft.add_argument("--datasets", choices=PUBLIC_VISION, nargs="+", default=["oxford_pets"])
+    clip_ft.add_argument("--methods", choices=["unimodal","uml","uml_init"], nargs="+", default=["unimodal","uml","uml_init"])
+    clip_ft.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    clip_ft.add_argument("--device", default="cuda")
+    clip_ft.add_argument("--check-updates", action="store_true", help="Verify released logits and a real image-plus-text training update")
+    gauss.add_argument("--seeds", type=int, nargs="+", default=[0,1,2])
+    gauss.add_argument("--steps", type=int, default=500)
+    gauss.add_argument("--device", default="cpu")
+    neurons = subs.add_parser("neurons", help="Reconstruct the MUStARD activation-correlation analysis over 30 epochs")
+    neurons.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    neurons.add_argument("--device", default="cuda")
+    ratios = subs.add_parser("ratio", help="Appendix E.4 image and caption budgets with DINOv2 and OpenLLaMA")
+    ratios.add_argument("--dataset", default="oxford_pets")
+    ratios.add_argument("--seeds", type=int, nargs="+", default=[1,2,3])
+    ratios.add_argument("--device", default="cuda")
+    ratios.add_argument("--encoder", choices=["dino","clip_rn50"], default="dino")
+    ratios.add_argument("--head", choices=["text","random"], default="text")
+    ratios.add_argument("--feature-device", help="Device for the original CLIP feature cache, defaults to the training device")
+    trial = subs.add_parser("projection-trial", help="Compare the locked ridge initialization with otherwise identical UML")
+    proto = subs.add_parser("prototype-trial", help="Compare the fixed UML and image-prototype combination on official few-shot splits")
+    proto.add_argument("--datasets", nargs="+", choices=PUBLIC_VISION, default=PUBLIC_VISION)
+    proto.add_argument("--shots", nargs="+", type=int, choices=[1, 2, 4], default=[1, 2, 4])
+    proto.add_argument("--profile", choices=["pilot", "paper"], default="pilot")
+    proto.add_argument("--device", default="cuda")
+    proto_audit = subs.add_parser("audit-prototypes", help="Check saved prototype predictions and independently replayed baselines")
+    proto_audit.add_argument("--profile", choices=["pilot", "paper"], default="pilot")
+    backbone = subs.add_parser("backbone-probes", help="Reproduce the alternate frozen vision backbones in Appendix E")
+    backbone.add_argument("--dataset", required=True, choices=PUBLIC_VISION)
+    backbone.add_argument("--backbone", required=True, choices=OTHER_BACKBONES)
+    backbone.add_argument("--shots", type=int, nargs="+", choices=[1, 2, 4, 8, 16, -1], default=[1, 2, 4, 8, 16, -1])
+    backbone.add_argument("--profile", choices=["pilot", "paper"], default="pilot")
+    backbone.add_argument("--device", default="cuda")
+    trial.add_argument("--datasets", nargs="+", default=["oxford_pets","dtd","caltech101","oxford_flowers","ucf101","fgvc_aircraft","stanford_cars","food101","sun397"])
+    trial.add_argument("--device", default="cuda")
+    trial.add_argument("--wait-for-features", action="store_true")
+    geom = subs.add_parser("geometry", help="Measure Figure 44–47 margins, cluster indices and prototype products")
+    geom.add_argument("--dataset", default="sun397")
+    geom.add_argument("--shots", type=int, nargs="+", choices=[1,2,4,8,16], default=[1,2,4])
+    geom.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    geom.add_argument("--wait-for-reports", action="store_true")
+    compare_geom = subs.add_parser("compare-geometry", help="Compare Figures 44–46 with complete five-shot-count SUN397 geometry results")
+    compare_geom.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    audio = subs.add_parser("audio", help="Audio and unpaired text in Figure 6 and Appendix E.13.3 on five ESC folds")
+    audio.add_argument("--encoder", choices=["audioclip","openllama"], default="audioclip")
+    audio.add_argument("--text-device", help="Device for frozen OpenLLaMA extraction, defaults to the training device")
+    audio.add_argument("--subsets", type=int, nargs="+", choices=[19,27], default=[19,27])
+    audio.add_argument("--shots", type=int, nargs="+", choices=[1,2,4], default=[1,2,4])
+    audio.add_argument("--seeds", type=int, nargs="+", default=[0,1,2])
+    audio.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    audio.add_argument("--device", default="cuda")
+    audio_audit = subs.add_parser("audit-audio", help="Rebuild the ESC-50 fold assignments and replay the Table 25 audio probes")
+    audio_audit.add_argument("--subsets", type=int, nargs="+", choices=[19,27], default=[19,27])
+    audio_audit.add_argument("--shots", type=int, nargs="+", choices=[1,2,4], default=[1,2,4])
+    audio_audit.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    audio_proto = subs.add_parser("audio-prototypes", help="Transfer the locked support-prototype rule to audited ESC-50 acoustic classifiers")
+    audio_proto.add_argument("--subsets", type=int, nargs="+", choices=[19,27], default=[19,27])
+    audio_proto.add_argument("--shots", type=int, nargs="+", choices=[1,2,4], default=[1,2,4])
+    audio_proto.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    audio_proto.add_argument("--wait", action="store_true", help="Score each cell as its independent baseline verification finishes")
+    subs.add_parser("report", help="Write paper comparisons, per-seed CSVs and the pilot figure")
+    ssl_audit = subs.add_parser("audit-ssl", help="Replay three-seed Table 1 patch/token classifiers")
+    ssl_audit.add_argument("--datasets", nargs="+", choices=["oxford_pets","dtd","ucf101"],default=["oxford_pets","dtd","ucf101"])
+    ssl_audit.add_argument("--methods", nargs="+", choices=["unimodal","uml"],default=["unimodal","uml"])
+    ssl_audit.add_argument("--profile", choices=["pilot","lr-grid"], default="pilot")
+    ssl_audit.add_argument("--epochs", type=int, default=100)
+    ssl_audit.add_argument("--wait", action="store_true")
+    ssl_audit.add_argument("--device", default="cuda")
+    ratio_ft = subs.add_parser("finetune-ratio", help="Train SUN397's full vision encoder at the Table 28 text-to-image batch ratios")
+    ratio_ft.add_argument("--ratios",type=float,nargs="+",choices=[.25,.5,1.,2.,4.],default=[1.,.25,.5,2.,4.])
+    ratio_ft.add_argument("--methods",nargs="+",choices=["uml","uml_init"],default=["uml","uml_init"])
+    ratio_ft.add_argument("--device",default="cuda")
+    ratio_ft.add_argument("--check-updates",action="store_true",help="Check a real image update and text update without scoring a benchmark")
+    subs.add_parser("provenance", help="Archive exact local sources and installed package versions")
+    subs.add_parser("status", help="Show completed checkpoints, three-seed reports and current local jobs")
+    subs.add_parser("resume", help="Restore the local workstation's unfinished user services after a restart")
+    suite = subs.add_parser("vision-suite", help="Run all selected datasets and refresh reports after each shot count")
+    suite.add_argument("--datasets", nargs="+", required=True)
+    suite.add_argument("--shots", nargs="+", type=int, choices=[1,2,4,8,16,-1], default=[1,2,4])
+    suite.add_argument("--seeds", nargs="+", type=int, default=[1,2,3])
+    suite.add_argument("--profile", choices=["pilot","paper"], default="pilot")
+    suite.add_argument("--device", default="cuda")
+    suite.add_argument("--prepare", action="store_true")
+    suite.add_argument("--resume", action="store_true",
+                       help="Reuse verified completed reports and existing compatible feature caches")
+    args = parser.parse_args()
+    if args.command == "prototype-holdout":
+        if not args.audit_only:
+            from reproduction.prototype_holdout import run
+            run(args.datasets, args.device, args.prepare_only)
+        if not args.prepare_only:
+            from reproduction.holdout_audit import run as audit
+            audit(args.datasets, args.device)
+            from reproduction.report import report
+            report()
+    if args.command == "language-encoders":
+        from reproduction.language_study import run
+        if len(set(args.shots)) != len(args.shots):
+            parser.error("Use distinct shot counts")
+        run(args.encoder, args.shots, args.profile, args.device, args.feature_device)
+    if args.command == "language-features":
+        import torch
+        from reproduction.common import resolve_device
+        from reproduction.language_features import extract
+        device = resolve_device(args.device)
+        for name in args.encoders:
+            features, meta, path = extract(name, device)
+            print(f"{name}: {meta['config']['rows']} verified captions in {path}", flush=True)
+            del features
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+    if args.command == "unrelated-text":
+        from reproduction.unrelated import run
+        if len(set(args.seeds)) != len(args.seeds) or len(set(args.shots)) != len(args.shots):
+            parser.error("Use distinct seeds and shot counts")
+        run(args.shots, args.seeds, args.device, args.profile)
+    if args.command == "audit-unrelated":
+        from reproduction.unrelated_audit import run
+        run(args.shots,args.profile,args.device)
+    if args.command == "prompt-study":
+        from reproduction.prompts import run
+        if len(set(args.seeds)) != len(args.seeds) or len(set(args.shots)) != len(args.shots):
+            parser.error("Choose distinct seeds and shot counts")
+        run(args.study, args.shots, args.seeds, args.profile, args.device, args.feature_device)
+    if args.command == "check-pooling":
+        from reproduction.pooling import run
+        from reproduction.report import report
+        run(args.device)
+        report()
+    if args.command == "check-curriculum":
+        from reproduction.audit import curriculum
+        from reproduction.report import report
+        curriculum(args.device)
+        report()
+    if args.command == "audit-paper-results":
+        from reproduction.paper_checks import run
+        run(args.wait)
+    if args.command == "follow-prototypes":
+        from reproduction.paper_checks import follow_prototypes
+        follow_prototypes(args.wait)
+    if args.command == "audit-multibench":
+        from reproduction.audit import multibench
+        multibench(args.dataset, args.profile, args.warm_modality, args.seeds, args.device)
+    if args.command == "batch-ratio":
+        from reproduction.batch_ratio import run
+        if len(args.seeds) != len(set(args.seeds)):
+            parser.error("Use distinct seeds")
+        run(args.shots, args.seeds, args.device)
+    if args.command == "audit-table2":
+        from reproduction.audit import run
+        run(args.datasets, args.shots, args.profile, args.device, args.wait_for_reports)
+    if args.command == "audit-clip-full":
+        from reproduction.clip_audit import run
+        run(args.datasets, args.profile)
+    if args.command == "aligned-vision":
+        from reproduction.aligned import run
+        from reproduction.queue import DATASETS
+        if any(ds not in DATASETS for ds in args.datasets) or len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use a public Table 2 dataset and distinct seeds")
+        if -1 in args.shots and args.encoders != ["clip_rn50"]:
+            parser.error("Table 21 lists full-data probes for CLIP ResNet-50 only")
+        run(args.datasets, args.encoders, args.shots, args.seeds, args.profile, args.device, args.feature_device)
+    if args.command == "resume":
+        from reproduction.services import resume
+        resume()
+    if args.command == "projection-trial":
+        from reproduction.projection import DATASETS, run
+        if any(ds not in DATASETS for ds in args.datasets):
+            parser.error("Use a Table 2 dataset for the projection trial")
+        run(args.datasets, args.device, args.wait_for_features)
+    if args.command == "prototype-trial":
+        from reproduction.prototypes import run
+        run(args.datasets, args.shots, args.profile, args.device)
+    if args.command == "audit-prototypes":
+        from reproduction.prototype_audit import run
+        run(args.profile)
+    if args.command == "backbone-probes":
+        from reproduction.backbones import run
+        run(args.dataset, args.backbone, args.shots, args.profile, args.device)
+    if args.command == "geometry":
+        from reproduction.geometry import run
+        run(args.dataset, args.shots, args.profile, args.wait_for_reports)
+    if args.command == "compare-geometry":
+        from reproduction.geometry_comparison import run
+        run(args.profile)
+        from reproduction.report import report
+        report()
+    if args.command == "ratio":
+        from reproduction.ratio import run
+        if len(args.seeds) != len(set(args.seeds)):
+            parser.error("Use distinct seeds")
+        run(args.dataset, args.seeds, args.device, args.encoder, args.feature_device, args.head)
+    if args.command == "status":
+        from reproduction.status import show
+        show()
+    if args.command == "ssl-vision":
+        from reproduction.ssl_vision import run
+        if args.epochs < 1 or len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use positive epochs and distinct seeds")
+        run(args.dataset, args.seeds, args.profile, args.epochs, args.device)
+    if args.command == "ssl-features":
+        from reproduction.common import resolve_device
+        from reproduction.ssl_tokens import load
+        load(args.dataset, resolve_device(args.device))
+    if args.command == "audio":
+        if len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use distinct seeds")
+        if args.encoder == "openllama":
+            from reproduction.audio_unaligned import run
+            run(args.subsets, args.shots, args.seeds, args.profile, args.device, args.text_device or args.device)
+        else:
+            from reproduction.audio import run
+            run(args.subsets, args.shots, args.seeds, args.profile, args.device)
+    if args.command == "audit-audio":
+        from reproduction.audio_audit import run
+        run(args.subsets, args.shots, args.profile)
+    if args.command == "audio-prototypes":
+        from reproduction.audio_prototypes import run
+        run(args.subsets, args.shots, args.profile, args.wait)
+    if args.command == "audit-ssl":
+        from reproduction.ssl_audit import run
+        run(args.datasets,args.methods,args.profile,args.epochs,args.wait,args.device)
+    if args.command == "finetune-ratio":
+        from reproduction.finetune_ratio import run
+        run(args.ratios,args.methods,args.device,args.check_updates)
+    if args.command == "neurons":
+        from reproduction.neurons import run
+        if len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use distinct seeds")
+        run(args.seeds, args.device)
+    if args.command == "finetune":
+        from reproduction.full_finetune import run
+        if args.max_steps <= 0 or len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use positive steps and distinct seeds")
+        run(args.dataset,args.seeds,args.methods,args.profile,args.device,args.max_steps)
+    if args.command == "provenance":
+        from reproduction.provenance import record
+        record()
+    if args.command == "vision-suite":
+        from reproduction.suite import run_suite
+        run_suite(args.datasets,args.shots,args.seeds,args.profile,args.device,args.prepare,args.resume)
+    if args.command == "report":
+        from reproduction.common import OUT, run_lock
+        with run_lock(OUT / "reports/render"):
+            from reproduction.report import render_report
+            render_report()
+    if args.command == "figure39":
+        from reproduction.gaussian_curve import simulate
+        simulate()
+        from reproduction.report import report
+        report()
+    if args.command == "pair-table1":
+        from reproduction.table1_pairs import run
+        run(args.datasets, args.device, args.wait)
+    if args.command == "clip-finetune":
+        from reproduction.clip_finetune import run
+        run(args.datasets, args.methods, args.profile, args.device, args.check_updates)
+    if args.command == "gaussian":
+        from reproduction.gaussian import run
+        if args.steps <= 0 or len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use positive steps and distinct seeds")
+        run(args.seeds, args.device, args.steps)
+    if args.command == "vision":
+        from reproduction.vision import run
+        if args.max_steps <= 0 or len(set(args.seeds)) != len(args.seeds) or len(set(args.methods)) != len(args.methods):
+            parser.error("Use positive steps, distinct methods and distinct seeds")
+        run(args.dataset, args.shots, args.seeds, args.methods, args.profile, args.device, args.max_steps)
+    if args.command == "features":
+        from reproduction.features import prepare_features
+        prepare_features(args.dataset, args.device, args.batch_size, args.kind)
+    if args.command == "prepare":
+        from reproduction.assets import prepare
+        for asset in args.assets:
+            prepare(asset)
+    if args.command == "multibench":
+        from reproduction.multibench import run
+        if args.epochs <= 0 or len(set(args.seeds)) != len(args.seeds):
+            parser.error("Use positive epochs and distinct seeds")
+        run(args.dataset, args.profile, args.seeds, args.device, args.epochs, args.warm_modality, args.source_sha256)
+
+
+if __name__ == "__main__":
+    main()

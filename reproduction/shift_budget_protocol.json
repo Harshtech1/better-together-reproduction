@@ -1,0 +1,12 @@
+{
+  "paper": "arXiv:2510.08492v1, Figures 13–15",
+  "design": "Additional DINOv2-S/14 source reconstruction registered before fitting any classifier at these budgets. The published plots and one-shot results were already available.",
+  "shots": [2, 4, 8],
+  "seeds": [1, 2, 3],
+  "source": "Use independent ImageNetV2 Threshold0.7 and TopImages representatives first. Fill individual class shortages from the matched-frequency release. A deterministic reserve is shared by all three seeds at a shot count. Exclude blacklisted candidates, matched near-duplicate groups with multiple members, and matched bytes shared with any other target from the reserve.",
+  "validation": "Train with exactly k distinct pictures per class. Use min(k, 4) other pictures per class for validation where available. Always retain at least one validation image and one matched-frequency test image per class. Record every shortage.",
+  "targets": "Use all images from ImageNet-A, ImageNet-R and ImageNet-Sketch. For ImageNetV2 score only remaining matched-frequency photos, with at least one test image in all 1000 classes. Report the resulting image-weighted and class-weighted accuracies.",
+  "training": "Reuse the original DINOv2 shift runner, CuPL descriptions, OpenLLaMA-3B embedding bank and baseline/UML/initialized UML definitions. The fixed and full optimizer grids are reported separately. Model selection uses only source validation.",
+  "inference": "Compare the three fitted seeds to each paper bar. Intervals for local treatment gains resample target classes, keeping all seeds of a given class together. The published bar has no per-item decisions.",
+  "sixteen_shots": "Record feasibility by class. Do not repeat source photographs to simulate a larger training set."
+}
