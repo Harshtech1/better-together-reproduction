@@ -1,0 +1,20 @@
+dataset,regime,method,paper_pct,local_pct,local_sd_pp,difference_pp,seeds,selection,original_report
+oxford_pets,1-shot,Target-only baseline,63.51,64.90415190333424,1.758834722906786,1.3941519033342402,3,Validation search,reports/oxford_pets-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+oxford_pets,1-shot,UML,68.92,68.06577632415735,0.7365680043139544,-0.8542236758426469,3,Validation search,reports/oxford_pets-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+oxford_pets,1-shot,Text-initialized UML,73.59,71.5272099572999,1.74015179320122,-2.062790042700101,3,Validation search,reports/oxford_pets-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+oxford_pets,2-shot,Target-only baseline,75.32,75.90624148269283,3.556905792629651,0.5862414826928415,3,Validation search,reports/oxford_pets-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+oxford_pets,2-shot,UML,79.44,78.8498228400109,3.753631286941736,-0.5901771599890964,3,Validation search,reports/oxford_pets-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+oxford_pets,2-shot,Text-initialized UML,81.41,80.86672117743254,2.880830801139015,-0.5432788225674585,3,Validation search,reports/oxford_pets-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,1-shot,Target-only baseline,36.6,34.77147360126084,1.061090071670232,-1.8285263987391644,3,Validation search,reports/dtd-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+dtd,1-shot,UML,38.93,39.73601260835304,1.521030586836692,0.8060126083530363,3,Validation search,reports/dtd-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+dtd,1-shot,Text-initialized UML,42.04,40.97714736012608,0.5920007565530632,-1.0628526398739169,3,Validation search,reports/dtd-1shot-paper-12800-unimodal_uml_uml_init_trimmed_capacity_control-1_2_3.json
+dtd,2-shot,Target-only baseline,47.75,48.1284475965327,3.405575273828515,0.3784475965327019,3,Validation search,reports/dtd-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,2-shot,UML,50.99,50.63041765169425,3.281250921765238,-0.3595823483057501,3,Validation search,reports/dtd-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,2-shot,Text-initialized UML,53.25,51.75334909377462,3.014956868830637,-1.4966509062253763,3,Validation search,reports/dtd-2shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,4-shot,Target-only baseline,59.69,59.35776201733648,1.388993675104202,-0.33223798266351423,3,Validation search,reports/dtd-4shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,4-shot,UML,61.58,60.63829787234043,1.820676335785973,-0.9417021276595676,3,Validation search,reports/dtd-4shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+dtd,4-shot,Text-initialized UML,62.43,62.6280535855004,1.207372217970412,0.19805358550039642,3,Validation search,reports/dtd-4shot-paper-12800-unimodal_uml_uml_init-1_2_3.json
+mustard,Table 1,Target-only baseline,59.66,59.17874396135266,1.106902341776771,-0.4812560386473379,3,Validation search,reports/mustard-paper-x-100-0_1_2.json
+mustard,Table 1,UML,63.28,56.52173913043478,3.320707025330318,-6.75826086956522,3,Validation search,reports/mustard-paper-x-100-0_1_2.json
+mosi,Table 1,Target-only baseline,56.17,48.34791059280855,1.023873056642636,-7.822089407191449,3,Validation search,reports/mosi-paper-x-100-0_1_2.json
+mosi,Table 1,UML,58.16,55.15063168124393,1.05454491808604,-3.009368318756067,3,Validation search,reports/mosi-paper-x-100-0_1_2.json

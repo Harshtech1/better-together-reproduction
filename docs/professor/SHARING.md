@@ -11,16 +11,15 @@ cd Better-Together-Professor-Package
 python3 tools/verify_package.py
 ```
 
-For GitHub, create a new repository under your account. Resolve the upstream redistribution permission described in `THIRD_PARTY.md` before making it public. From the exported folder:
+The public project is [Harshtech1/better-together-reproduction](https://github.com/Harshtech1/better-together-reproduction). Clone it for the latest source and documentation:
 
 ```bash
-git init -b main
-git add .
-git status --short
-git commit -m "Add Better Together reproduction and extension review package"
+git clone https://github.com/Harshtech1/better-together-reproduction.git
+cd better-together-reproduction
+python3 tools/verify_package.py
 ```
 
-Then set `origin` to the URL of **your newly created repository** and push `main`. The authors' repository is cited as upstream; do not use it as your publishing destination. No repository was published by the export process.
+For a browser download, use GitHub's **Code → Download ZIP**. The repository folder name in that archive differs from the separately exported professor package, but the relative run commands are the same. The authors' repository is cited as upstream. Existing attribution and licensing notes remain in `THIRD_PARTY.md`.
 
 The included `.gitignore` excludes data downloads, generated results, local environments and weights while retaining the recipes, protocols, reference workbook and archived trainer source. Review the staged files before publishing. Keep any large trained artifacts in a separate storage/release bundle with their own provenance and checksums.
 

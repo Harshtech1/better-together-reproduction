@@ -1024,5 +1024,23 @@
     "reference_results/prototype-holdout/decision.json": "688f35391c7cb970f96aea0b4ff31dbbc3a755cc5879d5c53f02a9730c29a1a1",
     "reference_results/prototype-holdout/paired-seeds.csv": "8f498ff407a5ad153e2842c48e0e62f13edddd2534ccd7bdcedbb244e54e8ef0"
   },
-  "note": "Current working source including local reproduction and extension changes. No datasets, model weights, Git history, or local environment."
+  "note": "Current working source including local reproduction and extension changes. No datasets, model weights, Git history, or local environment.",
+  "repository": "https://github.com/Harshtech1/better-together-reproduction",
+  "documentation_revision": {
+    "date": "2026-12-06",
+    "description": "Paper-aligned repository presentation and baseline CSV derived from the frozen results workbook. Scientific implementations unchanged.",
+    "files_sha256": {
+      "README.md": "9ff1c1b755a3ac3db9756603d39057ee6a46976f9e4c613d14f9b310a8aec6f1",
+      "docs/professor/PACKAGE_README.md": "9ff1c1b755a3ac3db9756603d39057ee6a46976f9e4c613d14f9b310a8aec6f1",
+      "docs/professor/SHARING.md": "57ae41eaf7658cf88e90c14354ae6109149e9d1a1805eff0b19aef57cbcf0641",
+      "tools/build_professor_package.py": "8bdccd74e29deb267c0c93fee82f06300d33769ea80385cddb2b42af4467a5ef",
+      "reference_results/baseline_comparison.csv": "4bc9460681b32011ce2368c97081c4bbb7e2fe51ed26a594489fc927cd083432"
+    },
+    "baseline_csv_source": {
+      "workbook": "reference_results/professor-validation/Better_Together_Results_and_Extensions.xlsx",
+      "sheet": "Paper vs Ours",
+      "sha256": "f19525d11953b0952ab731ad83186ade50564f93937bcd247c53196cc2a45cca",
+      "original_report_paths": "Paths identify archived local results; those full checkpoints and reports are not bundled."
+    }
+  }
 }

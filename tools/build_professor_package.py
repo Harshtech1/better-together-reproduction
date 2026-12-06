@@ -70,6 +70,8 @@ def main():
     ]
     for name in evidence:
         copy(ROOT / "results/reproduction" / name, Path("reference_results") / name)
+    copy(ROOT / "results/reproduction/professor-validation/baseline_comparison.csv",
+         "reference_results/baseline_comparison.csv")
     (dest / ".gitignore").write_text(
         "__pycache__/\n*.py[cod]\n.venv/\nvenv/\n.env\n.env.*\n.env/\n"
         "results/\nvision_language/data/\nvision_language/indices/\nMultiBench/data_files/\n"
